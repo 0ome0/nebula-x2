@@ -1250,6 +1250,7 @@ open class MainActivityRuntime : ComponentActivity() {
                 println("@@ANDROID_LAUNCH_REJECT@@ reason=blank_uri title=${info?.title ?: ""}")
                 return
             }
+            if (com.armsx2.assist.ServiceStatus.blockLaunch()) return
             // Remember the game for a post-exit re-launch from the Save Manager (#374).
             if (info != null) contextGame.value = info
             println(
@@ -2899,6 +2900,7 @@ open class MainActivityRuntime : ComponentActivity() {
         com.armsx2.RendererFallback.checkAtLaunch(applicationContext)
         // MatePad fork: drop resolution while the tablet is hot.
         com.armsx2.ThermalGuard.load()
+        com.armsx2.assist.ServiceStatus.refresh(applicationContext)
         com.armsx2.ThermalGuard.start(applicationContext)
         // MatePad fork: rewind snapshots (off unless the player turns it on).
         com.armsx2.RewindManager.load()
