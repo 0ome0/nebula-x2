@@ -42,48 +42,6 @@ fun TranslatorSection() {
 
 private const val str_loading = "…"
 
-/** Download / pick / delete the on-device Qwen-VL models. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LocalModelControls() {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val downloading = com.armsx2.translate.LocalModel.downloading.value
-    val progress = com.armsx2.translate.LocalModel.progress.value
-    val error = com.armsx2.translate.LocalModel.error.value
-    // Re-read the files whenever a download finishes or a model is deleted.
-    val refresh = remember { mutableStateOf(0) }
-    val selected = remember(downloading, refresh.value) { mutableStateOf(com.armsx2.translate.LocalModel.current(ctx)) }
-    HelpText(str("translate.local.help"))
-    if (!com.armsx2.translate.LocalVlm.available()) {
-        Text(str("translate.local.unavailable"), color = Color(0xFFFF8888))
-        return
-    }
-    com.armsx2.translate.LocalModel.entries.forEach { m ->
-        val have = remember(downloading, refresh.value) { m.isDownloaded(ctx) }
-        val sizeText = str("translate.local.size").replace("{mb}", m.approxMb.toString())
-        Text((if (have && selected.value == m) "✓ " else "") + m.label + " · " + sizeText, color = Color.White)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            when {
-                downloading == m -> {
-                    Text(str("translate.local.downloading").replace("{pct}", (progress * 100).toInt().toString()), color = Color(0xFFBBBBCC))
-                    AssistChip(onClick = { com.armsx2.translate.LocalModel.cancelDownload() }, label = { Text(str("translate.cancel")) })
-                }
-                have -> {
-                    if (selected.value != m) AssistChip(onClick = { com.armsx2.translate.LocalModel.select(m); selected.value = m }, label = { Text(str("translate.local.use")) })
-                    AssistChip(onClick = { m.delete(ctx); refresh.value++ }, label = { Text(str("translate.local.delete")) })
-                }
-                else -> AssistChip(
-                    enabled = downloading == null,
-                    onClick = { com.armsx2.translate.LocalModel.download(ctx, m) },
-                    label = { Text(str("translate.local.download")) },
-                )
-            }
-        }
-        if (downloading == m) androidx.compose.material3.LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-    }
-    if (error.isNotEmpty()) Text(str("translate.local.failed").replace("{error}", error), color = Color(0xFFFF8888))
-}
-
 @Composable
 private fun Field(label: String, value: String, secret: Boolean = false, onChange: (String) -> Unit) {
     OutlinedTextField(

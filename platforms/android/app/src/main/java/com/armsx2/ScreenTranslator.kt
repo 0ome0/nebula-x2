@@ -251,26 +251,6 @@ object ScreenTranslator {
         }
     }
 
-    /** No model yet: offer the download right here instead of sending the player to Settings. */
-    private fun offerModelDownload(activity: Activity) {
-        val m = com.armsx2.translate.LocalModel.current(activity)
-        if (com.armsx2.translate.LocalModel.downloading.value != null) {
-            WelcomeBanner.show(I18n.get("translate.local.downloading").replace("{pct}", (com.armsx2.translate.LocalModel.progress.value * 100).toInt().toString()))
-            return
-        }
-        activity.runOnUiThread {
-            AlertDialog.Builder(activity)
-                .setTitle(I18n.get("model.ask.title"))
-                .setMessage(I18n.get("model.ask.body").replace("{name}", m.label).replace("{mb}", m.approxMb.toString()))
-                .setPositiveButton(I18n.get("translate.local.download")) { _, _ ->
-                    com.armsx2.translate.LocalModel.download(activity, m)
-                    WelcomeBanner.show(I18n.get("model.ask.started"))
-                }
-                .setNegativeButton(I18n.get("translate.cancel"), null)
-                .show()
-        }
-    }
-
     /**
      * The current game frame. First a copy of the game surface (PixelCopy: instant, and no touch
      * controls, which live in other views). If that fails, the core's own PNG screenshot, which on

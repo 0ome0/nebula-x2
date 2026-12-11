@@ -248,6 +248,8 @@ fun UpdaterEntry() {
  * ONLY if a newer release exists — no "up to date" popup, no noise on every boot. Reuses the exact
  * check/download/install path as the manual button. Follows this package's own channel.
  */
+private var lastAutoCheck = 0L
+
 @Composable
 fun AutoUpdateGate() {
     val context = LocalContext.current
@@ -257,11 +259,25 @@ fun AutoUpdateGate() {
     val checkFailedPrefix = str("update.checkFailed")
     val downloadFailedPrefix = str("update.downloadFailed")
 
-    LaunchedEffect(Unit) {
-        if (MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", true)) {
-            val result = checkForUpdate(checkFailedPrefix)
-            if (result is UpdateState.Available) state = result  // stay silent on up-to-date / errors
+    // Nebula X2: Android keeps the app alive in the background, so "opening" it is usually a
+    // resume, not a launch. Check on every return to the foreground (outside a game), at most
+    // once every 20 minutes, not only on a cold start.
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event != Lifecycle.Event.ON_START) return@LifecycleEventObserver
+            if (!MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", true)) return@LifecycleEventObserver
+            if (MainActivityRuntime.eState.value == com.armsx2.EmuState.RUNNING) return@LifecycleEventObserver
+            if (state !is UpdateState.Idle) return@LifecycleEventObserver
+            val now = System.currentTimeMillis()
+            if (now - lastAutoCheck < 20 * 60 * 1000L) return@LifecycleEventObserver
+            lastAutoCheck = now
+            scope.launch {
+                val result = checkForUpdate(checkFailedPrefix)
+                if (result is UpdateState.Available) state = result  // stay silent on up-to-date / errors
+            }
         }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
     }
 
     // PS2 Mode asks in the console's dialog.
