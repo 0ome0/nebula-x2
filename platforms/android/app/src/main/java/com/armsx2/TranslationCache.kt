@@ -59,7 +59,7 @@ object TranslationCache {
         return list
     }
 
-    private fun same(a: ByteArray, b: ByteArray): Boolean {
+    fun same(a: ByteArray, b: ByteArray): Boolean {
         var different = 0
         for (i in a.indices) {
             val d = (a[i].toInt() and 0xFF) - (b[i].toInt() and 0xFF)

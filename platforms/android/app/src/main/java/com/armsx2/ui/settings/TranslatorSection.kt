@@ -113,6 +113,12 @@ fun TranslatorBody() {
         description = str("translate.float.desc"),
         onChange = { ScreenTranslator.setFloatButton(it) },
     )
+    ToggleRow(
+        label = str("translate.auto"),
+        value = ScreenTranslator.auto.value,
+        description = str("translate.auto.desc"),
+        onChange = { ScreenTranslator.setAuto(it) },
+    )
         HelpText(str("translate.help"))
         val url = remember { mutableStateOf(ScreenTranslator.baseUrl) }
         val key = remember { mutableStateOf(ScreenTranslator.apiKey) }
@@ -121,20 +127,8 @@ fun TranslatorBody() {
         val status = remember { mutableStateOf("") }
         val scope = rememberCoroutineScope()
 
-        val engine = remember { mutableStateOf(ScreenTranslator.engine) }
+        // Nebula X2: the on-device model was too slow for a tablet, so only the online endpoint is offered.
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(ScreenTranslator.ENGINE_LOCAL to str("translate.engine.local"), ScreenTranslator.ENGINE_CLOUD to str("translate.engine.cloud")).forEach { (id, label) ->
-                    AssistChip(
-                        onClick = { engine.value = id; ScreenTranslator.engine = id },
-                        label = { Text(if (engine.value == id) "✓ $label" else label) },
-                    )
-                }
-            }
-            if (engine.value == ScreenTranslator.ENGINE_LOCAL) {
-                LocalModelControls()
-                return@Column
-            }
             Field(str("translate.url"), url.value) { url.value = it; ScreenTranslator.baseUrl = it }
             Field(str("translate.key"), key.value, secret = true) { key.value = it; ScreenTranslator.apiKey = it }
             Field(str("translate.model"), model.value) { model.value = it; ScreenTranslator.model = it }

@@ -47,7 +47,9 @@ object ScreenTranslator {
     const val DEFAULT_MODEL = "cx/gpt-6-luna"
 
     private const val CAPTURE_TIMEOUT_MS = 20000
-    private const val MAX_WIDTH = 1280
+    private const val MAX_WIDTH = 960
+    private const val AUTO_SAMPLE_MS = 1200L
+    private const val AUTO_MIN_GAP_MS = 2500L
 
     /** Nebula X2: the floating 文 button on the game screen. */
     val floatButton = androidx.compose.runtime.mutableStateOf(
@@ -130,9 +132,79 @@ object ScreenTranslator {
         get() = MainActivityRuntime.prefs.getString(PREF_MODEL, null)?.takeIf { it.isNotBlank() } ?: DEFAULT_MODEL
         set(v) = MainActivityRuntime.prefs.edit { putString(PREF_MODEL, v.trim()) }
 
+    /** Nebula X2: online only. The on-device Qwen-VL took 30 s or more per screen on a tablet. */
     var engine: String
-        get() = MainActivityRuntime.prefs.getString(PREF_ENGINE, null) ?: ENGINE_LOCAL
-        set(v) = MainActivityRuntime.prefs.edit { putString(PREF_ENGINE, v) }
+        get() = ENGINE_CLOUD
+        set(@Suppress("UNUSED_PARAMETER") v) {}
+
+    /** Delete on-device models left by older versions (gigabytes nothing uses any more). */
+    fun removeLocalModels(context: android.content.Context) {
+        kotlin.concurrent.thread(isDaemon = true, name = "rm-models") {
+            runCatching { File(context.filesDir, "models").deleteRecursively() }
+        }
+    }
+
+    // ---- auto mode ---------------------------------------------------------------------------
+
+    /** Translate by itself when the screen settles on something new. Off by default (tokens). */
+    val auto = androidx.compose.runtime.mutableStateOf(
+        runCatching { MainActivityRuntime.prefs.getBoolean("translate.auto", false) }.getOrDefault(false),
+    )
+    /** The latest automatic translation, shown as a subtitle bar over the game. */
+    val subtitle = androidx.compose.runtime.mutableStateOf<String?>(null)
+    @Volatile private var autoThread: Thread? = null
+
+    fun setAuto(on: Boolean) {
+        auto.value = on
+        runCatching { MainActivityRuntime.prefs.edit().putBoolean("translate.auto", on).apply() }
+        if (!on) subtitle.value = null
+        startAutoIfNeeded()
+    }
+
+    fun startAutoIfNeeded() {
+        if (!auto.value || autoThread?.isAlive == true) return
+        autoThread = kotlin.concurrent.thread(isDaemon = true, name = "translate-auto") { autoLoop() }
+    }
+
+    private fun autoLoop() {
+        var prev: ByteArray? = null      // last sample
+        var handled: ByteArray? = null   // last screen sent (or answered from the cache)
+        var lastCall = 0L
+        while (auto.value) {
+            Thread.sleep(AUTO_SAMPLE_MS)
+            val act = MainActivityRuntime.instance ?: continue
+            val running = MainActivityRuntime.eState.value == EmuState.RUNNING &&
+                !com.armsx2.ui.WindowImpl.overlayVisible.value && !com.armsx2.ui.WindowImpl.showLibrary.value
+            if (!running || busy || apiKey.isBlank() || baseUrl.isBlank()) { prev = null; continue }
+            val bmp = pixelCopy() ?: continue
+            val thumb = TranslationCache.thumbnail(bmp)
+            val p = prev
+            prev = thumb
+            val h = handled
+            // The screen moved on from what the subtitle describes: take it down.
+            if (h != null && subtitle.value != null && !TranslationCache.same(thumb, h)) subtitle.value = null
+            // Only a screen that has held still for one sample and is new. Moving gameplay never settles.
+            if (p == null || !TranslationCache.same(thumb, p)) continue
+            if (h != null && TranslationCache.same(thumb, h)) continue
+            handled = thumb
+            val cached = TranslationCache.find(act, thumb)
+            if (cached != null) { show(cached); continue }
+            val wait = AUTO_MIN_GAP_MS - (System.currentTimeMillis() - lastCall)
+            if (wait > 0) Thread.sleep(wait)
+            lastCall = System.currentTimeMillis()
+            runCatching { requestTranslation(bmp) }
+                .onSuccess { text ->
+                    TranslationCache.put(act, thumb, text)
+                    if (text != I18n.get("translate.noText")) com.armsx2.assist.StoryLog.add(act, text)
+                    show(text)
+                }
+        }
+        subtitle.value = null
+    }
+
+    private fun show(text: String) {
+        subtitle.value = text.takeIf { it.isNotBlank() && it != I18n.get("translate.noText") }
+    }
 
     private fun endpoint(path: String) = baseUrl.trimEnd('/') + path
 
@@ -141,11 +213,7 @@ object ScreenTranslator {
     /** The hotkey / menu entry point. Safe to call from any thread. */
     fun translate(activity: Activity, skipCache: Boolean = false, mode: Mode = Mode.TRANSLATE) {
         if (busy) return
-        val local = engine == ENGINE_LOCAL
-        if (local && !com.armsx2.translate.LocalModel.current(activity).isDownloaded(activity)) {
-            offerModelDownload(activity)
-            return
-        }
+        val local = false
         if (!local && (apiKey.isBlank() || baseUrl.isBlank())) {
             WelcomeBanner.show(I18n.get("translate.needKey"))
             return
@@ -272,7 +340,7 @@ object ScreenTranslator {
             Bitmap.createScaledBitmap(src, MAX_WIDTH, src.height * MAX_WIDTH / src.width, true)
         } else src
         val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        bmp.compress(Bitmap.CompressFormat.JPEG, 75, out)
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
@@ -302,6 +370,7 @@ object ScreenTranslator {
         val body = JSONObject()
             .put("model", model)
             .put("temperature", 0.2)
+            .put("max_tokens", 600)
             .put(
                 "messages",
                 JSONArray()

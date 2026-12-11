@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.armsx2.EmuState
@@ -171,6 +172,25 @@ object WindowImpl {
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("文", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            // Nebula X2: auto-translate subtitle. Tap to hide; it also goes when the screen changes.
+            com.armsx2.ScreenTranslator.subtitle.value?.let { sub ->
+                if (MainActivityRuntime.eState.value == EmuState.RUNNING && !overlayVisible.value && !showLibrary.value) {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(start = 120.dp, end = 120.dp, bottom = 24.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f))
+                                .clickable { com.armsx2.ScreenTranslator.subtitle.value = null }
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
+                            Text(sub, color = androidx.compose.ui.graphics.Color.White, fontSize = 17.sp, lineHeight = 24.sp)
+                        }
                     }
                 }
             }

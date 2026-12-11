@@ -2901,6 +2901,8 @@ open class MainActivityRuntime : ComponentActivity() {
         // MatePad fork: drop resolution while the tablet is hot.
         com.armsx2.ThermalGuard.load()
         com.armsx2.assist.ServiceStatus.refresh(applicationContext)
+        com.armsx2.ScreenTranslator.removeLocalModels(applicationContext)
+        com.armsx2.ScreenTranslator.startAutoIfNeeded()
         com.armsx2.ThermalGuard.start(applicationContext)
         // MatePad fork: rewind snapshots (off unless the player turns it on).
         com.armsx2.RewindManager.load()
