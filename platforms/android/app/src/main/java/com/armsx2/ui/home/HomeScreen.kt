@@ -1300,7 +1300,7 @@ fun HomeScreen(
                     viewModel.setHidden(game, !hidden)
                     menuGame = null
                 }
-                GameMenuAction("⚑", str("bugreport.menu.game"), "game-menu.report") {
+                if (com.armsx2.ui.bugreport.BugReportFlow.ENABLED) GameMenuAction("⚑", str("bugreport.menu.game"), "game-menu.report") {
                     menuGame = null
                     scope.launch { com.armsx2.ui.bugreport.BugReportFlow.openForGame(context, game) }
                 }

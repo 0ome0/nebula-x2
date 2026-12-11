@@ -93,6 +93,9 @@ class GsDumpChoice(val saveOnly: () -> Unit)
  * mounted once at the app root, like the confirmation host.
  */
 object BugReportFlow {
+    /** Nebula X2: reports went to the ARMSX2 developers' server, so the whole feature is off. */
+    const val ENABLED = false
+
     var session by mutableStateOf<ReportSession?>(null)
         private set
     var stage by mutableStateOf(FlowStage.KIND)
@@ -678,10 +681,12 @@ private fun BootFailureModal(failure: BootFailure) {
         Text(failure.message, style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(14.dp))
         Buttons(
-            FlowButtonSpec(str("bugreport.action.close"), "$layer.close", onClick = close),
-            FlowButtonSpec(str("bugreport.menu.title"), "$layer.report", primary = true) {
-                if (BugReportFlow.openForBootFailure(context, failure)) close()
-            },
+            *listOfNotNull(
+                FlowButtonSpec(str("bugreport.action.close"), "$layer.close", onClick = close, primary = !BugReportFlow.ENABLED),
+                if (BugReportFlow.ENABLED) FlowButtonSpec(str("bugreport.menu.title"), "$layer.report", primary = true) {
+                    if (BugReportFlow.openForBootFailure(context, failure)) close()
+                } else null,
+            ).toTypedArray(),
         )
     }
 }
@@ -692,6 +697,7 @@ private fun BootFailureModal(failure: BootFailure) {
  */
 @Composable
 fun CrashReportPrompt() {
+    if (!BugReportFlow.ENABLED) return
     if (com.armsx2.ui.ps2.ps2Showing()) return
     val pending = BugReport.pendingCrash ?: return
     val context = LocalContext.current

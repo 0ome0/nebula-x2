@@ -155,6 +155,26 @@ object WindowImpl {
                 }
             }
 
+            // Nebula X2: one-tap screen translation while playing (Japanese or English → Thai).
+            if (MainActivityRuntime.eState.value == EmuState.RUNNING && !overlayVisible.value &&
+                !showLibrary.value && inGameScreen.value == null && com.armsx2.ScreenTranslator.floatButton.value
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 10.dp)
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.38f))
+                            .clickable { MainActivityRuntime.instance?.let { com.armsx2.ScreenTranslator.translate(it) } },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("文", color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
             if (overlayVisible.value) {
                 // PS2 Mode has its own in-game menu, in the console's style.
                 if (com.armsx2.ui.ps2.Ps2Mode.active.value) com.armsx2.ui.ps2.Ps2InGameMenu()

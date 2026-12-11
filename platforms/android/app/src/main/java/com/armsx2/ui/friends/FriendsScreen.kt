@@ -101,9 +101,7 @@ fun FriendsPanel(modifier: Modifier = Modifier) {
         if (!DiscordPresence.available()) {
             // The SDK is optional at build time, so a build without it says so plainly
             // rather than offering a button that cannot work.
-            GlassPanel(Modifier.fillMaxWidth()) {
-                Text(str("friends.unavailable"), style = MaterialTheme.typography.bodySmall)
-            }
+            // Nebula X2: no Discord, so nothing to show (and no dead "SDK missing" note).
             return@Column
         }
 

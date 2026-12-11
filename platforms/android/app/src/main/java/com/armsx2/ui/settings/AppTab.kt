@@ -112,7 +112,7 @@ fun AppTab() {
 
         // Past problem reports: the codes, and what became of each. Sending a new one starts from
         // the library's menu, the drawer or the pause menu.
-        Surface(
+        if (com.armsx2.ui.bugreport.BugReportFlow.ENABLED) Surface(
             onClick = { com.armsx2.ui.bugreport.BugReportFlow.showMyReports = true },
             modifier = Modifier.fillMaxWidth().controllerFocusable(
                 "app.myReports", RoundedCornerShape(20.dp),

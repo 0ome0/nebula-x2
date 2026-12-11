@@ -244,7 +244,7 @@ internal fun Ps2InGameMenu() {
                 vm.resumeImmediately()
             }
         })
-        rows["bugReport"] = listOf(Ps2Node.Action("ingame.report", reportWord) { com.armsx2.ui.bugreport.BugReportFlow.openInGame(context) })
+        if (com.armsx2.ui.bugreport.BugReportFlow.ENABLED) rows["bugReport"] = listOf(Ps2Node.Action("ingame.report", reportWord) { com.armsx2.ui.bugreport.BugReportFlow.openInGame(context) })
         for (a in arcade) rows[a.key.removePrefix("pause.action.")] = listOf(a)
         rows["close"] = listOf(Ps2Node.Action("ingame.close", closeWord, sub = title) { c.ask("$closeAsk?\n$title", yes = closeWord) { MainActivityRuntime.closeGame() } })
         rows["card.saveSlots"] = listOf(saveNode, loadNode)

@@ -303,7 +303,7 @@ internal fun ps2GameOptionsOpener(home: HomeViewModel, controller: Ps2Controller
             home.setHidden(game, !hidden)
             controller.back()
         }
-        actions += Ps2Node.Action("report", I18n.get("bugreport.menu.game")) {
+        if (com.armsx2.ui.bugreport.BugReportFlow.ENABLED) actions += Ps2Node.Action("report", I18n.get("bugreport.menu.game")) {
             scope.launch { com.armsx2.ui.bugreport.BugReportFlow.openForGame(context, game) }
         }
         controller.open(Ps2Node.Folder("game:${game.uri}", title, sub = game.serial, layout = Ps2Layout.DETAIL, art = Ps2Art.Game(game)) { actions })
@@ -487,12 +487,12 @@ internal fun ps2SysconfNode(settings: SettingsViewModel, home: HomeViewModel): P
         Ps2Node.Action("patches", patchesTitle) { patches(null) },
         arcade,
         ra,
-        friends,
+        *listOfNotNull(if (com.armsx2.DiscordPresence.available()) friends else null).toTypedArray(),
         remotePlay,
         news,
     ) + listOf(
         about,
-        report,
+    ) + listOfNotNull(if (com.armsx2.ui.bugreport.BugReportFlow.ENABLED) report else null) + listOf(
         Ps2Node.Action("bootbios", bootBios) { com.armsx2.runtime.MainActivityRuntime.startBios() },
         launch,
         exit,

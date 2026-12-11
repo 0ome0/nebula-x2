@@ -940,9 +940,9 @@ private fun SessionPane(state: EmulationMenuUiState, viewModel: EmulationMenuVie
             }
         },
         // Best place to report graphics and slowness: the scene is still here to capture.
-        MenuAction(str("bugreport.menu.title"), str("bugreport.menu.detail"), "⚑", null, key = "bugReport") {
+        *listOfNotNull(if (!com.armsx2.ui.bugreport.BugReportFlow.ENABLED) null else MenuAction(str("bugreport.menu.title"), str("bugreport.menu.detail"), "⚑", null, key = "bugReport") {
             com.armsx2.ui.bugreport.BugReportFlow.openInGame(context)
-        },
+        }).toTypedArray(),
     ) + arcadeActions(viewModel) + listOf(
         MenuAction(str("action.close"), MainActivityRuntime.currentGame.value?.title.orEmpty(), "■", Danger, key = "close") {
             MainActivityRuntime.closeGame()

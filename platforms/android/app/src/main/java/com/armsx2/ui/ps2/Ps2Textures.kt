@@ -247,7 +247,7 @@ internal fun ps2TexturesNode(controller: Ps2Controller): Ps2Node.Folder {
                     add(catalog(onlyMine = false))
                 }
             }
-            add(Ps2Node.Action("textures.submit", submit) { ps2OpenUrl(context, com.armsx2.navigation.DiscordUrl) })
+            if (false) add(Ps2Node.Action("textures.submit", submit) { ps2OpenUrl(context, com.armsx2.navigation.DiscordUrl) })
             add(Ps2Node.Line("textures.credit", "$onlineTitle. $credit", Ps2LineStyle.DIM))
         }
     }

@@ -49,6 +49,15 @@ object ScreenTranslator {
     private const val CAPTURE_TIMEOUT_MS = 5000
     private const val MAX_WIDTH = 1280
 
+    /** Nebula X2: the floating 文 button on the game screen. */
+    val floatButton = androidx.compose.runtime.mutableStateOf(
+        runCatching { com.armsx2.runtime.MainActivityRuntime.prefs.getBoolean("translate.floatButton", true) }.getOrDefault(true),
+    )
+    fun setFloatButton(on: Boolean) {
+        floatButton.value = on
+        runCatching { com.armsx2.runtime.MainActivityRuntime.prefs.edit().putBoolean("translate.floatButton", on).apply() }
+    }
+
     private val SYSTEM_PROMPT = """
         You translate video game screens for a Thai player.
         Read ALL foreign-language text visible in the screenshot (dialogue, menus, item names, signs).

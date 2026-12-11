@@ -107,6 +107,12 @@ private fun Field(label: String, value: String, secret: Boolean = false, onChang
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TranslatorBody() {
+    ToggleRow(
+        label = str("translate.float"),
+        value = ScreenTranslator.floatButton.value,
+        description = str("translate.float.desc"),
+        onChange = { ScreenTranslator.setFloatButton(it) },
+    )
         HelpText(str("translate.help"))
         val url = remember { mutableStateOf(ScreenTranslator.baseUrl) }
         val key = remember { mutableStateOf(ScreenTranslator.apiKey) }

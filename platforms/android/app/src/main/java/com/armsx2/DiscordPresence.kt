@@ -339,7 +339,8 @@ object DiscordPresence {
      */
     private var helperAvailable = true
 
-    fun available(): Boolean = helperAvailable
+    // Nebula X2 ships without Discord (the app id and SDK belong to ARMSX2): never offer it.
+    fun available(): Boolean = false && helperAvailable
 
     var enabled: Boolean
         get() = available() && runCatching {

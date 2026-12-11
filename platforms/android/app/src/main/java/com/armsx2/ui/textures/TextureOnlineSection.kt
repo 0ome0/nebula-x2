@@ -148,7 +148,8 @@ fun TextureOnlineSection(
             Spacer(Modifier.height(4.dp))
             // Packs are submitted over Discord; there is no public repo to link to.
             val contact = { uriHandler.openUri(com.armsx2.navigation.DiscordUrl) }
-            TextButton(
+            // Nebula X2: pack submissions went to ARMSX2's Discord; not offered.
+            if (false) TextButton(
                 onClick = contact,
                 modifier = Modifier.controllerFocusable("tex.contribute", onConfirm = contact),
             ) { Text(str("textures.online.submitDiscord")) }

@@ -78,8 +78,8 @@ private val ExitRed = Color(0xFFE60012)
 // browser when they aren't, so there's no app-specific scheme to special-case.
 /** Our Discord invite. Also where new texture packs are sent (TextureOnlineSection). */
 internal const val DiscordUrl = "https://discord.gg/2Tynvwhc4A"
-private const val GithubUrl = "https://github.com/ARMSX2/ARMSX2"
-private const val WebsiteUrl = "https://armsx2.net/"
+private const val GithubUrl = "https://github.com/0ome0/nebula-x2"
+private const val WebsiteUrl = "https://nebula-x2.devdee-code.workers.dev/"
 
 /**
  * Opens an external link, telling the user when nothing on the device can handle it.
@@ -226,8 +226,6 @@ private fun DrawerContent(selected: AppRoute, onNavigate: (AppRoute) -> Unit, on
     // Link-out rows: they reuse the existing onAction path (like Boot BIOS) rather than a
     // destination, so they leave the drawer via startActivity and close it behind them.
     val about = listOf(
-        DrawerItem("about.discord", "💬", iconRes = com.armsx2.R.drawable.ic_discord,
-            onAction = { openExternalUrl(context, DiscordUrl); onDismiss() }),
         DrawerItem("about.github", "🐙", iconRes = com.armsx2.R.drawable.ic_github,
             onAction = { openExternalUrl(context, GithubUrl); onDismiss() }),
         DrawerItem("about.website", "🌐", onAction = { openExternalUrl(context, WebsiteUrl); onDismiss() }),
@@ -235,15 +233,14 @@ private fun DrawerContent(selected: AppRoute, onNavigate: (AppRoute) -> Unit, on
         // what changed without leaving for a browser — the GitHub row above is still there for
         // anyone who wants the repo itself.
         DrawerItem("news.title", "📰", AppRoute.News),
-        DrawerItem("friends.title", "👥", AppRoute.Friends, friendsBadge = true),
         DrawerItem("remoteplay.title", "📡", AppRoute.RemotePlay),
         // About left the settings tab strip: it is a read-only page, not a setting, and it sat in
         // the tab row costing a slot on every settings visit.
         DrawerItem("about.title", "ℹ️", AppRoute.About),
         // Problems outside a game (or with the one running behind the library). In-game reports
         // start from the pause menu, where the scene can be captured.
-        DrawerItem("bugreport.menu.title", "⚑",
-            onAction = { com.armsx2.ui.bugreport.BugReportFlow.openGeneral(context); onDismiss() }),
+        *listOfNotNull(if (!com.armsx2.ui.bugreport.BugReportFlow.ENABLED) null else DrawerItem("bugreport.menu.title", "⚑",
+            onAction = { com.armsx2.ui.bugreport.BugReportFlow.openGeneral(context); onDismiss() })).toTypedArray(),
     )
     // Exit gets its own trailing section. It was briefly filed under ABOUT, next to the Discord and
     // GitHub links, where nobody would think to look for "quit".

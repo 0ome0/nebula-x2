@@ -168,7 +168,7 @@ internal fun ps2AboutNode(): Ps2Node.Folder {
             }
             add(Ps2Node.Action("about.discordLink", discord) { ps2OpenUrl(context, com.armsx2.navigation.DiscordUrl) })
             add(Ps2Node.Action("about.githubLink", github) { ps2OpenUrl(context, "https://github.com/ARMSX2/ARMSX2") })
-            add(Ps2Node.Action("about.websiteLink", website) { ps2OpenUrl(context, "https://armsx2.net/") })
+            add(Ps2Node.Action("about.websiteLink", website) { ps2OpenUrl(context, "https://nebula-x2.devdee-code.workers.dev/") })
             credits.forEachIndexed { i, c -> add(Ps2Node.Line("about.credit$i", c, Ps2LineStyle.DIM)) }
             @Suppress("UNUSED_EXPRESSION") s
         }
