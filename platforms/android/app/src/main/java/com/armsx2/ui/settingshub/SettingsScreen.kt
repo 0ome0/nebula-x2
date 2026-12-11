@@ -444,7 +444,7 @@ private fun settingsSections() = allSettingsSections().filter {
     // Nebula X2 Simple mode: only the tabs most players need.
     !com.armsx2.ui.settings.UiMode.simple.value || it.category in setOf(
         SettingsCategory.General, SettingsCategory.Info, SettingsCategory.Graphics,
-        SettingsCategory.Controls, SettingsCategory.Patches, SettingsCategory.About,
+        SettingsCategory.Controls, SettingsCategory.Network, SettingsCategory.Patches, SettingsCategory.About,
     )
 }
 

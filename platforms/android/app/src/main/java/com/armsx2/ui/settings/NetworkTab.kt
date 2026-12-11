@@ -161,16 +161,20 @@ fun NetworkTab(state: MutableState<Settings>) {
             HelpText(str("network.localLink.help"))
             // First row in the section, because "which of my games can even do this?" is the first
             // question and the honest answer is a list we should not try to maintain ourselves.
-            ActionRow(
-                controllerId = "network.localLink.gamesList",
-                label = str("network.localLink.gamesList"),
-                description = str("network.localLink.gamesList.desc"),
-                context = context,
-            ) {
-                android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(LAN_GAMES_URL),
-                )
+            run {
+                val open = { LanGames.show.value = true }
+                androidx.compose.material3.Surface(
+                    onClick = open,
+                    modifier = Modifier.fillMaxWidth().controllerFocusable("network.localLink.gamesList", androidx.compose.foundation.shape.RoundedCornerShape(16.dp), onConfirm = open),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(str("network.localLink.gamesList"), style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
+                        Text(str("network.localLink.gamesList.desc"), style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                    }
+                }
+                LanGamesDialog()
             }
             SettingsDivider()
             ActionRow(

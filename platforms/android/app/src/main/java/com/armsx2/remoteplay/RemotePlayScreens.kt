@@ -142,11 +142,18 @@ fun RemotePlayScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 GlassPanel(Modifier.fillMaxWidth()) {
-                    Text(
-                        str("remoteplay.explain"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column {
+                        Text(
+                            str("remoteplay.explain"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            str("remoteplay.anyGame"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
 
                 GlassPanel(Modifier.fillMaxWidth()) {
