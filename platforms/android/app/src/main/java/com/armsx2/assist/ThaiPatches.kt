@@ -12,24 +12,24 @@ object ThaiPatches {
     /** The library menu's list is open. */
     val showList = androidx.compose.runtime.mutableStateOf(false)
 
-    data class Entry(val title: String, val team: String, val version: String, val match: List<String>, val serial: String = "") {
+    data class Entry(val title: String, val team: String, val version: String, val match: List<String>, val serial: String = "", val url: String = "") {
         val cover: String get() = if (serial.isBlank()) "" else "https://raw.githubusercontent.com/xlenore/ps2-covers/main/covers/default/$serial.jpg"
     }
 
     private val bundled = listOf(
-        Entry("God of War", "แมแปว", "USA", listOf("god of war"), "SCUS-97399"),
-        Entry("God of War II", "แมแปว", "USA", listOf("god of war ii", "god of war 2"), "SCUS-97481"),
-        Entry("Resident Evil 4", "แมแปว", "USA", listOf("resident evil 4", "biohazard 4"), "SLUS-21134"),
-        Entry("Onimusha: Warlords", "แมแปว", "USA", listOf("onimusha warlords", "onimusha 1"), "SLUS-20018"),
-        Entry("Tenchu: Wrath of Heaven", "แมแปว", "", listOf("tenchu wrath of heaven", "tenchu san"), "SLUS-20397"),
-        Entry("Captain Tsubasa", "ตลับเกมภาษาไทย", "", listOf("captain tsubasa"), "SLPS-25691"),
-        Entry("Dragon Quest Characters: Torneko no Daibouken 3", "ตลับเกมภาษาไทย", "Japan", listOf("torneko"), "SLPM-62199"),
-        Entry("Front Mission 5: Scars of the War", "ตลับเกมภาษาไทย", "Japan", listOf("front mission 5"), "SLPM-66205"),
-        Entry("Harvest Moon: A Wonderful Life Special Edition", "ตลับเกมภาษาไทย", "", listOf("harvest moon a wonderful life", "bokujou monogatari oh wonderful life"), "SLUS-21171"),
-        Entry("Mana Khemia: Alchemists of Al-Revis", "ตลับเกมภาษาไทย", "", listOf("mana khemia"), "SLUS-21735"),
-        Entry("Shadow Hearts: Covenant", "ตลับเกมภาษาไทย", "", listOf("shadow hearts covenant", "shadow hearts ii"), "SLUS-21041"),
-        Entry("Tales of the Abyss", "ตลับเกมภาษาไทย", "", listOf("tales of the abyss"), "SLUS-21386"),
-        Entry("Wild Arms: The Vth Vanguard", "ตลับเกมภาษาไทย", "", listOf("wild arms the vth vanguard", "wild arms 5", "wild arms the 5th vanguard"), "SLUS-21615"),
+        Entry("God of War", "แมแปว", "USA", listOf("god of war"), "SCUS-97399", "https://maepaew.com/patch?game=17"),
+        Entry("God of War II", "แมแปว", "USA", listOf("god of war ii", "god of war 2"), "SCUS-97481", "https://maepaew.com/patch?game=18"),
+        Entry("Resident Evil 4", "แมแปว", "USA", listOf("resident evil 4", "biohazard 4"), "SLUS-21134", "https://maepaew.com/patch?game=11"),
+        Entry("Onimusha: Warlords", "แมแปว", "USA", listOf("onimusha warlords", "onimusha 1"), "SLUS-20018", "https://maepaew.com/patch?game=15"),
+        Entry("Tenchu: Wrath of Heaven", "แมแปว", "", listOf("tenchu wrath of heaven", "tenchu san"), "SLUS-20397", "https://maepaew.com/patch?game=12"),
+        Entry("Captain Tsubasa", "ตลับเกมภาษาไทย", "", listOf("captain tsubasa"), "SLPS-25691", "https://talub-game-thai.pages.dev/game.html?game=captain-tsubasa-ps2"),
+        Entry("Dragon Quest Characters: Torneko no Daibouken 3", "ตลับเกมภาษาไทย", "Japan", listOf("torneko"), "SLPM-62199", "https://talub-game-thai.pages.dev/game.html?game=torneko-no-daibouken-3"),
+        Entry("Front Mission 5: Scars of the War", "ตลับเกมภาษาไทย", "Japan", listOf("front mission 5"), "SLPM-66205", "https://talub-game-thai.pages.dev/game.html?game=front-mission-5"),
+        Entry("Harvest Moon: A Wonderful Life Special Edition", "ตลับเกมภาษาไทย", "", listOf("harvest moon a wonderful life", "bokujou monogatari oh wonderful life"), "SLUS-21171", "https://talub-game-thai.pages.dev/game.html?game=harvest-moon-a-wonderful-life"),
+        Entry("Mana Khemia: Alchemists of Al-Revis", "ตลับเกมภาษาไทย", "", listOf("mana khemia"), "SLUS-21735", "https://talub-game-thai.pages.dev/game.html?game=mana-khemia"),
+        Entry("Shadow Hearts: Covenant", "ตลับเกมภาษาไทย", "", listOf("shadow hearts covenant", "shadow hearts ii"), "SLUS-21041", "https://talub-game-thai.pages.dev/game.html?game=shadow-hearts-covenant"),
+        Entry("Tales of the Abyss", "ตลับเกมภาษาไทย", "", listOf("tales of the abyss"), "SLUS-21386", "https://talub-game-thai.pages.dev/game.html?game=tales-of-the-abyss-ps2"),
+        Entry("Wild Arms: The Vth Vanguard", "ตลับเกมภาษาไทย", "", listOf("wild arms the vth vanguard", "wild arms 5", "wild arms the 5th vanguard"), "SLUS-21615", "https://talub-game-thai.pages.dev/game.html?game=wild-arms-5"),
         Entry("Dragon Quest V: Hand of the Heavenly Bride", "Monster แปล", "Japan", listOf("dragon quest v", "dragon quest 5"), "SLPM-65555"),
         Entry("Dokapon DX: Wataru Sekai wa Oni Darake", "Memory Card TH", "Japan", listOf("dokapon dx"), "SLPM-65615"),
     )
@@ -47,7 +47,7 @@ object ThaiPatches {
         return List(a.length()) { i ->
             val o = a.getJSONObject(i)
             val m = o.getJSONArray("match")
-            Entry(o.getString("title"), o.optString("team"), o.optString("version"), List(m.length()) { m.getString(it) }, o.optString("serial"))
+            Entry(o.getString("title"), o.optString("team"), o.optString("version"), List(m.length()) { m.getString(it) }, o.optString("serial"), o.optString("url").takeIf { it.startsWith("https://") } ?: "")
         }.filter { it.title.isNotBlank() && it.match.isNotEmpty() }
     }
 

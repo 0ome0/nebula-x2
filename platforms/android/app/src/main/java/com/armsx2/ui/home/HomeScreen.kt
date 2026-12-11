@@ -2897,8 +2897,22 @@ private fun ThaiPatchList(library: List<GameInfo>, onDismiss: () -> Unit) {
             Column(Modifier.padding(20.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(str("thaiPatch.list"), style = MaterialTheme.typography.titleLarge)
                 Text(str("thaiPatch.note"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                 com.armsx2.assist.ThaiPatches.all.forEach { e ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    val open = { if (e.url.isNotBlank()) runCatching { uriHandler.openUri(e.url) } }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .then(
+                                if (e.url.isNotBlank()) Modifier
+                                    .clickable { open() }
+                                    .controllerFocusable("thai-patch.${e.title}", RoundedCornerShape(12.dp), onConfirm = { open() })
+                                else Modifier,
+                            )
+                            .padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         AsyncImage(
                             model = e.cover.ifBlank { null },
                             contentDescription = null,
@@ -2918,7 +2932,10 @@ private fun ThaiPatchList(library: List<GameInfo>, onDismiss: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (e in owned) Text(str("thaiPatch.owned"), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium)
+                        Column(horizontalAlignment = Alignment.End) {
+                            if (e in owned) Text(str("thaiPatch.owned"), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium)
+                            if (e.url.isNotBlank()) Text(str("thaiPatch.open"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
