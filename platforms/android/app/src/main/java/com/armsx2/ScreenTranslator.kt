@@ -46,7 +46,7 @@ object ScreenTranslator {
     const val DEFAULT_URL = ""
     const val DEFAULT_MODEL = "cx/gpt-6-luna"
 
-    private const val CAPTURE_TIMEOUT_MS = 5000
+    private const val CAPTURE_TIMEOUT_MS = 20000
     private const val MAX_WIDTH = 1280
 
     /** Nebula X2: the floating 文 button on the game screen. */
@@ -156,14 +156,12 @@ object ScreenTranslator {
         kotlin.concurrent.thread(isDaemon = true, name = "screen-translate") {
             var paused = false
             try {
-                val png = capture(activity) ?: throw IllegalStateException(I18n.get("translate.captureFailed"))
+                val bmp = captureBitmap(activity) ?: throw IllegalStateException(I18n.get("translate.captureFailed"))
                 // Freeze the game while the player reads. userHeldPause keeps the stuck-pause
                 // backstop from resuming it under the dialog.
                 MainActivityRuntime.userHeldPause.value = true
                 MainActivityRuntime.pause()
                 paused = true
-                val bmp = BitmapFactory.decodeFile(png.absolutePath) ?: throw IllegalStateException(I18n.get("translate.captureFailed"))
-                png.delete()
                 // Same screen as before: reuse the stored translation, no API call.
                 val text = if (mode == Mode.TRANSLATE) {
                     val thumb = TranslationCache.thumbnail(bmp)
@@ -205,10 +203,58 @@ object ScreenTranslator {
         }
     }
 
+    /**
+     * The current game frame. First a copy of the game surface (PixelCopy: instant, and no touch
+     * controls, which live in other views). If that fails, the core's own PNG screenshot, which on
+     * an upscaled frame can take several seconds to compress.
+     */
+    private fun captureBitmap(activity: Activity): Bitmap? {
+        pixelCopy()?.let { return it }
+        val png = capture(activity) ?: return null
+        return BitmapFactory.decodeFile(png.absolutePath).also { png.delete() }
+    }
+
+    private fun pixelCopy(): Bitmap? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) return null
+        val view = MainActivityRuntime.surface.value as? android.view.SurfaceView ?: return null
+        val surface = view.holder?.surface?.takeIf { it.isValid } ?: return null
+        val w = view.width
+        val h = view.height
+        if (w <= 0 || h <= 0) return null
+        return runCatching {
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val done = java.util.concurrent.CountDownLatch(1)
+            var result = android.view.PixelCopy.ERROR_UNKNOWN
+            val thread = android.os.HandlerThread("translate-copy").apply { start() }
+            try {
+                android.view.PixelCopy.request(surface, bmp, { code -> result = code; done.countDown() }, android.os.Handler(thread.looper))
+                done.await(3, java.util.concurrent.TimeUnit.SECONDS)
+            } finally { thread.quitSafely() }
+            bmp.takeIf { result == android.view.PixelCopy.SUCCESS && !isBlank(it) }
+        }.getOrNull()
+    }
+
+    /** An all-black copy (some drivers hand back nothing): treat as failed and use the core instead. */
+    private fun isBlank(b: Bitmap): Boolean {
+        val stepX = maxOf(1, b.width / 16)
+        val stepY = maxOf(1, b.height / 16)
+        var y = stepY / 2
+        while (y < b.height) {
+            var x = stepX / 2
+            while (x < b.width) {
+                if (b.getPixel(x, y) and 0x00FFFFFF != 0) return false
+                x += stepX
+            }
+            y += stepY
+        }
+        return true
+    }
+
     /** Ask the core for a PNG of the current frame and wait until it is fully written. */
     private fun capture(activity: Activity): File? {
         val dir = File(activity.cacheDir, "translate").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
+        // Only old leftovers: a save from a press a moment ago may still be compressing.
+        dir.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 120_000 }?.forEach { it.delete() }
         val target = File(dir, "frame_${System.currentTimeMillis()}.png")
         runCatching { NativeApp.saveScreenshot(target.absolutePath) }.onFailure { return null }
         var waited = 0
