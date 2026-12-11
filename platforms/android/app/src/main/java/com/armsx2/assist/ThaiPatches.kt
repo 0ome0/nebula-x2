@@ -47,7 +47,14 @@ object ThaiPatches {
         return List(a.length()) { i ->
             val o = a.getJSONObject(i)
             val m = o.getJSONArray("match")
-            Entry(o.getString("title"), o.optString("team"), o.optString("version"), List(m.length()) { m.getString(it) }, o.optString("serial"), o.optString("url").takeIf { it.startsWith("https://") } ?: "")
+            val title = o.getString("title")
+            // An older saved copy may lack serial/url: fill them from the bundled list.
+            val b = bundled.firstOrNull { it.title == title }
+            Entry(
+                title, o.optString("team"), o.optString("version"), List(m.length()) { m.getString(it) },
+                o.optString("serial").ifBlank { b?.serial ?: "" },
+                o.optString("url").takeIf { it.startsWith("https://") } ?: b?.url ?: "",
+            )
         }.filter { it.title.isNotBlank() && it.match.isNotEmpty() }
     }
 
@@ -63,7 +70,10 @@ object ThaiPatches {
             runCatching { cacheFile(app).takeIf { it.isFile }?.readText()?.let(::parse)?.takeIf { it.isNotEmpty() }?.let { list.value = it } }
             val prefs = com.armsx2.runtime.MainActivityRuntime.prefs
             val last = runCatching { prefs.getLong(PREF_CHECKED, 0L) }.getOrDefault(0L)
-            if (System.currentTimeMillis() - last < DAY_MS) return@thread
+            // A new app version always re-fetches, so fields it learned to read show up at once.
+            val ver = com.armsx2.BuildConfig.VERSION_CODE
+            val lastVer = runCatching { prefs.getInt("thaiPatch.checkedVer", 0) }.getOrDefault(0)
+            if (lastVer == ver && System.currentTimeMillis() - last < DAY_MS) return@thread
             runCatching {
                 val c = java.net.URL(URL).openConnection() as java.net.HttpURLConnection
                 c.connectTimeout = 10_000
@@ -74,7 +84,7 @@ object ThaiPatches {
                 val fresh = text?.let(::parse)?.takeIf { it.isNotEmpty() } ?: return@runCatching
                 cacheFile(app).writeText(text)
                 list.value = fresh
-                prefs.edit().putLong(PREF_CHECKED, System.currentTimeMillis()).apply()
+                prefs.edit().putLong(PREF_CHECKED, System.currentTimeMillis()).putInt("thaiPatch.checkedVer", ver).apply()
             }
         }
     }
@@ -93,5 +103,20 @@ object ThaiPatches {
             if (hit && nm.length > bestLen) { best = e; bestLen = nm.length }
         }
         return best
+    }
+
+    /** Open a team page in the browser; if no app takes it, copy the link and say so. */
+    fun openLink(context: android.content.Context, url: String) {
+        if (url.isBlank()) return
+        val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        val ok = runCatching { context.startActivity(intent); true }.getOrDefault(false) ||
+            runCatching { context.startActivity(android.content.Intent.createChooser(intent, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+        if (!ok) {
+            val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+            cm?.setPrimaryClip(android.content.ClipData.newPlainText("link", url))
+            android.widget.Toast.makeText(context, com.armsx2.i18n.I18n.get("thaiPatch.copied"), android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 }

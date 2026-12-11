@@ -335,6 +335,7 @@ private val BASE_EN: Map<String, String> = mapOf(
     "info.customName.placeholder" to "Game name…",
     "info.cover.label" to "Custom cover art",
     "info.setCover" to "Set cover",
+    "thaiPatch.copied" to "No browser opened the link, so it was copied. Paste it into your browser.",
     "thaiPatch.open" to "Patch page ↗",
     "hub.thai" to "Thai-translated games",
     "hub.ai" to "AI translation",

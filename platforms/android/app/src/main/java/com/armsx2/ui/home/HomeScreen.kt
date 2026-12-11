@@ -2897,9 +2897,9 @@ private fun ThaiPatchList(library: List<GameInfo>, onDismiss: () -> Unit) {
             Column(Modifier.padding(20.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(str("thaiPatch.list"), style = MaterialTheme.typography.titleLarge)
                 Text(str("thaiPatch.note"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                val ctx = LocalContext.current
                 com.armsx2.assist.ThaiPatches.all.forEach { e ->
-                    val open = { if (e.url.isNotBlank()) runCatching { uriHandler.openUri(e.url) } }
+                    val open: () -> Unit = { com.armsx2.assist.ThaiPatches.openLink(ctx, e.url) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
