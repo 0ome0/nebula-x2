@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0+
+package com.armsx2.assist
+
+import com.armsx2.GameInfo
+
+/**
+ * Nebula X2: PS2 games known to have a Thai fan translation, so the library can tell the player.
+ * Names and credits only. The app never links to or downloads patches; players find them
+ * themselves. Gathered from Thai fan-translation sites, 2026-12.
+ */
+object ThaiPatches {
+    /** The library menu's list is open. */
+    val showList = androidx.compose.runtime.mutableStateOf(false)
+
+    data class Entry(val title: String, val team: String, val version: String, val match: List<String>)
+
+    private val bundled = listOf(
+        Entry("God of War", "แมแปว", "USA", listOf("god of war")),
+        Entry("God of War II", "แมแปว", "USA", listOf("god of war ii", "god of war 2")),
+        Entry("Resident Evil 4", "แมแปว", "USA", listOf("resident evil 4", "biohazard 4")),
+        Entry("Onimusha: Warlords", "แมแปว", "USA", listOf("onimusha warlords", "onimusha 1")),
+        Entry("Tenchu: Wrath of Heaven", "แมแปว", "", listOf("tenchu wrath of heaven", "tenchu san")),
+        Entry("Captain Tsubasa", "ตลับเกมภาษาไทย", "", listOf("captain tsubasa")),
+        Entry("Dragon Quest Characters: Torneko no Daibouken 3", "ตลับเกมภาษาไทย", "Japan", listOf("torneko")),
+        Entry("Front Mission 5: Scars of the War", "ตลับเกมภาษาไทย", "Japan", listOf("front mission 5")),
+        Entry("Harvest Moon: A Wonderful Life Special Edition", "ตลับเกมภาษาไทย", "", listOf("harvest moon a wonderful life", "bokujou monogatari oh wonderful life")),
+        Entry("Mana Khemia: Alchemists of Al-Revis", "ตลับเกมภาษาไทย", "", listOf("mana khemia")),
+        Entry("Shadow Hearts: Covenant", "ตลับเกมภาษาไทย", "", listOf("shadow hearts covenant", "shadow hearts ii")),
+        Entry("Tales of the Abyss", "ตลับเกมภาษาไทย", "", listOf("tales of the abyss")),
+        Entry("Wild Arms: The Vth Vanguard", "ตลับเกมภาษาไทย", "", listOf("wild arms the vth vanguard", "wild arms 5", "wild arms the 5th vanguard")),
+        Entry("Dragon Quest V: Hand of the Heavenly Bride", "Monster แปล", "Japan", listOf("dragon quest v", "dragon quest 5")),
+        Entry("Dokapon DX: Wataru Sekai wa Oni Darake", "Memory Card TH", "Japan", listOf("dokapon dx")),
+    )
+
+    /** The list in use: the online copy once fetched (or its saved copy), else the bundled one. */
+    val list = androidx.compose.runtime.mutableStateOf<List<Entry>>(bundled)
+    val all: List<Entry> get() = list.value
+
+    private const val URL = "https://raw.githubusercontent.com/0ome0/nebula-x2-data/main/thai_patches.json"
+    private const val PREF_CHECKED = "thaiPatch.checkedAt"
+    private const val DAY_MS = 24L * 60 * 60 * 1000
+
+    private fun parse(json: String): List<Entry> {
+        val a = org.json.JSONObject(json).getJSONArray("games")
+        return List(a.length()) { i ->
+            val o = a.getJSONObject(i)
+            val m = o.getJSONArray("match")
+            Entry(o.getString("title"), o.optString("team"), o.optString("version"), List(m.length()) { m.getString(it) })
+        }.filter { it.title.isNotBlank() && it.match.isNotEmpty() }
+    }
+
+    private fun cacheFile(context: android.content.Context) = java.io.File(context.filesDir, "thai_patches.json")
+
+    /**
+     * On library open: use the saved online copy at once, and fetch a fresh one at most once a
+     * day. Any failure (offline, bad file) leaves the current list alone.
+     */
+    fun refresh(context: android.content.Context) {
+        val app = context.applicationContext
+        kotlin.concurrent.thread(isDaemon = true, name = "thai-patches") {
+            runCatching { cacheFile(app).takeIf { it.isFile }?.readText()?.let(::parse)?.takeIf { it.isNotEmpty() }?.let { list.value = it } }
+            val prefs = com.armsx2.runtime.MainActivityRuntime.prefs
+            val last = runCatching { prefs.getLong(PREF_CHECKED, 0L) }.getOrDefault(0L)
+            if (System.currentTimeMillis() - last < DAY_MS) return@thread
+            runCatching {
+                val c = java.net.URL(URL).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 10_000
+                c.readTimeout = 10_000
+                val text = try {
+                    if (c.responseCode == 200) c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } else null
+                } finally { c.disconnect() }
+                val fresh = text?.let(::parse)?.takeIf { it.isNotEmpty() } ?: return@runCatching
+                cacheFile(app).writeText(text)
+                list.value = fresh
+                prefs.edit().putLong(PREF_CHECKED, System.currentTimeMillis()).apply()
+            }
+        }
+    }
+
+    private fun norm(s: String) = s.lowercase().replace(Regex("""[^a-z0-9 ]"""), " ").replace(Regex("""\s+"""), " ").trim()
+
+    /** The entry for [game], matching its English and own titles. Longest alias wins, so
+     *  "God of War II" is never taken for "God of War". */
+    fun find(game: GameInfo): Entry? {
+        val names = listOf(game.titleEn, game.title, game.displayTitle(true)).filter { it.isNotBlank() }.map(::norm)
+        var best: Entry? = null
+        var bestLen = 0
+        for (e in all) for (m in e.match) {
+            val nm = norm(m)
+            val hit = names.any { n -> n == nm || n.startsWith("$nm ") || (nm.length >= 10 && n.contains(nm)) }
+            if (hit && nm.length > bestLen) { best = e; bestLen = nm.length }
+        }
+        return best
+    }
+}

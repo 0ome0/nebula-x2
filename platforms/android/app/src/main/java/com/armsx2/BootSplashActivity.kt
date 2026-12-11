@@ -65,6 +65,12 @@ class BootSplashActivity : ComponentActivity() {
             // The user's own intro when one is on disk. Checked by file, not by preference:
             // Main has not initialised its prefs yet, and the file is the ground truth anyway.
             val custom = BootIntro.customFile(this).takeIf { it.length() > 0L }
+            if (custom == null) {
+                // MatePad fork: the app's own animated logo instead of the upstream intro video.
+                videoView.visibility = View.GONE
+                showNebulaLogo()
+                return
+            }
             if (custom != null) {
                 playingCustom = true
                 videoView.setVideoPath(custom.absolutePath)
@@ -105,6 +111,80 @@ class BootSplashActivity : ComponentActivity() {
         } else {
             launchMainAndFinish()
         }
+    }
+
+    /** Nebula X2 splash: the launcher icon and name fading and scaling in over the icon's gradient. */
+    private fun showNebulaLogo() {
+        val root = rootView as? android.view.ViewGroup ?: run { launchMainAndFinish(); return }
+        val d = resources.displayMetrics.density
+        root.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xFF1F44B0.toInt(), 0xFF2A2A8C.toInt(), 0xFF0A0820.toInt()),
+        )
+        val column = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            alpha = 0f
+            scaleX = 0.86f
+            scaleY = 0.86f
+        }
+        val icon = android.widget.ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+        }
+        // The icon sits in an orbit: a glowing ring with a cyan "moon" circling it.
+        val orbit = object : View(this) {
+            val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                style = android.graphics.Paint.Style.STROKE; strokeWidth = 2.5f * d; color = 0x887B4DFF.toInt()
+            }
+            val moon = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFF4DE8FF.toInt(); setShadowLayer(10f * d, 0f, 0f, 0xFF4DE8FF.toInt())
+            }
+            var ang = 0f
+            override fun onDraw(c: android.graphics.Canvas) {
+                val cx = width / 2f; val cy = height / 2f; val rx = width * 0.46f; val ry = height * 0.18f
+                c.save(); c.rotate(-18f, cx, cy)
+                c.drawOval(cx - rx, cy - ry, cx + rx, cy + ry, ring)
+                c.drawCircle(cx + rx * kotlin.math.cos(ang), cy + ry * kotlin.math.sin(ang), 6f * d, moon)
+                c.restore()
+                ang += 0.07f
+                postInvalidateOnAnimation()
+            }
+        }.apply { setLayerType(View.LAYER_TYPE_SOFTWARE, null) }
+        val stage = android.widget.FrameLayout(this)
+        stage.addView(orbit, android.widget.FrameLayout.LayoutParams((240 * d).toInt(), (240 * d).toInt(), android.view.Gravity.CENTER))
+        stage.addView(icon, android.widget.FrameLayout.LayoutParams((132 * d).toInt(), (132 * d).toInt(), android.view.Gravity.CENTER))
+        column.addView(stage, android.widget.LinearLayout.LayoutParams((240 * d).toInt(), (200 * d).toInt()))
+        android.animation.ObjectAnimator.ofFloat(icon, "translationY", 0f, -6f * d, 0f).apply {
+            duration = 1400; repeatCount = android.animation.ValueAnimator.INFINITE; start()
+        }
+        val title = android.widget.TextView(this).apply {
+            text = "NEBULA X2"
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 34f
+            letterSpacing = 0.18f
+            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL)
+            setShadowLayer(18f * d / 2, 0f, 0f, 0xFF4DE8FF.toInt())
+            gravity = android.view.Gravity.CENTER
+        }
+        column.addView(title, android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = (12 * d).toInt() })
+        val sub = android.widget.TextView(this).apply {
+            text = "PS2 for tablets"
+            setTextColor(0xFFB4AACF.toInt())
+            textSize = 14f
+            letterSpacing = 0.3f
+            gravity = android.view.Gravity.CENTER
+        }
+        column.addView(sub)
+        root.addView(column, android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.CENTER,
+        ))
+        column.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(650)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        root.removeCallbacks(timeoutRunnable)
+        root.postDelayed({ launchMainAndFinish() }, 1500)
     }
 
     override fun onDestroy() {

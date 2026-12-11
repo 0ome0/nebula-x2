@@ -46,3 +46,6 @@
 # DiscordNative's methods are bound by JNI name from libarmsx2_discord.so. R8 cannot see either
 # link, and stripping or renaming them fails at runtime rather than at build time.
 -keep class com.armsx2.discord.** { *; }
+
+# MatePad fork: the on-device translator's natives are bound by JNI name from libqwenvl.so.
+-keep class com.armsx2.translate.LocalVlm { *; }

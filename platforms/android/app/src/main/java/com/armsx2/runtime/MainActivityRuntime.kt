@@ -688,6 +688,7 @@ open class MainActivityRuntime : ComponentActivity() {
          *  the block was skipped and the surviving path never reverted anything: the launcher
          *  stayed locked in the game's landscape until the process was killed. Idempotent. */
         private fun onReturnedToLibrary() {
+            instance?.let { com.armsx2.RendererFallback.onBootFinished(it) }
             currentGame.value = null
             emulationOwnsOrientation = false
             // Never leave the device pinned once the game is gone (#425).
@@ -697,6 +698,8 @@ open class MainActivityRuntime : ComponentActivity() {
             // otherwise stay in the set and be re-emitted into the NEXT session.
             com.armsx2.ui.touch.TouchControls.clearHeldPressureKeys()
             com.armsx2.BatteryWatcher.resetForNewSession()
+            com.armsx2.ThermalGuard.resetForNewSession()
+            instance?.let { com.armsx2.RewindManager.onGameStopped(it) }
             instance?.runOnUiThread { instance?.applyEmulationOrientation() }
         }
 
@@ -1080,6 +1083,7 @@ open class MainActivityRuntime : ComponentActivity() {
             }
             upscale.value = resolved.output.upscaleFloat
             renderer.value = resolved.output.renderer
+            instance?.let { com.armsx2.RendererFallback.onGameStarting(it, renderer.value) }
             NativeApp.renderUpscalemultiplier(upscale.value)
             // Pin custom Vulkan driver (if any) BEFORE the renderer write —
             // the renderer JNI may trigger MTGS::ApplySettings which can
@@ -1605,7 +1609,7 @@ open class MainActivityRuntime : ComponentActivity() {
             // A stop tried again never saves: its first try did, from the game as it was.
             val doAutosave = !repeat && (saveAutosave ||
                 (!restartAfterStop &&
-                    runCatching { prefs.getBoolean("autoSaveOnExit", false) }.getOrDefault(false)))
+                    runCatching { prefs.getBoolean("autoSaveOnExit", true) }.getOrDefault(false)))
             vmStopControl.execute {
                 try {
                     stopOnStopThread(doAutosave, saveAutosave, restartAfterStop)
@@ -1988,7 +1992,10 @@ open class MainActivityRuntime : ComponentActivity() {
         fun onVmRunning() {
             // The GS device is open by the time the VM runs: record which driver it really got.
             runCatching { com.armsx2.bugreport.BugReport.noteRendererOpened() }
+            instance?.let { com.armsx2.RendererFallback.onBootFinished(it) }
             adoptExternalGameIdentity()
+            // Nebula X2: offer the story recap once per game session.
+            instance?.let { runCatching { com.armsx2.assist.StoryLog.onGameStarted(it) } }
             val requestedSlot = pendingSlotLoadOnBoot
             val requestedFile = pendingFileLoadOnBoot
             val loadAutosave = pendingAutoLoadOnBoot && requestedSlot == null && requestedFile == null
@@ -2888,6 +2895,16 @@ open class MainActivityRuntime : ComponentActivity() {
         com.armsx2.SecondScreen.attach(applicationContext)
         com.armsx2.BatteryWatcher.load()
         com.armsx2.BatteryWatcher.start(applicationContext)
+        // MatePad fork: a Vulkan boot that crashed last time switches the renderer to OpenGL.
+        com.armsx2.RendererFallback.checkAtLaunch(applicationContext)
+        // MatePad fork: drop resolution while the tablet is hot.
+        com.armsx2.ThermalGuard.load()
+        com.armsx2.ThermalGuard.start(applicationContext)
+        // MatePad fork: rewind snapshots (off unless the player turns it on).
+        com.armsx2.RewindManager.load()
+        com.armsx2.RewindManager.start(applicationContext)
+        // MatePad fork: bundled CRT shader into the shaders folder (off the UI thread).
+        kotlin.concurrent.thread(isDaemon = true, name = "matepad-shaders") { com.armsx2.ScreenLook.install(applicationContext) }
         startAutosaveIntervalJob()
         // Restore the saved rumble master toggle into the native gate (NativeApp.onPadRumble).
         NativeApp.sRumbleEnabled = ControllerMappings.rumbleEnabled()
@@ -2912,6 +2929,8 @@ open class MainActivityRuntime : ComponentActivity() {
         // The listener only reports changes from here on, and the activity can be recreated while
         // the process (and TouchControls' last answer) lives on, so ask again.
         com.armsx2.ui.touch.TouchControls.refreshGamepadConnected()
+        // MatePad fork: auto-map any controller that was already connected before launch.
+        android.view.InputDevice.getDeviceIds().forEach { com.armsx2.input.ControllerAutoMap.onDeviceAdded(this, it) }
         setupComplete.value = prefs.getBoolean("setupComplete", false)
         systemDir.value = prefs.getString("systemDir", null)
         bios.value = prefs.getString("bios", null)
@@ -4243,6 +4262,14 @@ open class MainActivityRuntime : ComponentActivity() {
                 }
                 ControllerMappings.SysHotkey.SECOND_SCREEN -> {
                     if (down && event.repeatCount == 0) toggleSecondScreen()
+                    return true
+                }
+                ControllerMappings.SysHotkey.TRANSLATE_SCREEN -> {
+                    if (down && event.repeatCount == 0) com.armsx2.ScreenTranslator.translate(this)
+                    return true
+                }
+                ControllerMappings.SysHotkey.REWIND -> {
+                    if (down && event.repeatCount == 0) com.armsx2.RewindManager.rewind()
                     return true
                 }
                 ControllerMappings.SysHotkey.GYRO_HOLD -> {
@@ -6104,6 +6131,8 @@ open class MainActivityRuntime : ComponentActivity() {
             ControllerMappings.SysHotkey.TOGGLE_KEYBOARD -> toggleSoftKeyboard()
             ControllerMappings.SysHotkey.DISPLAY_REFRESH -> cycleDisplayRefresh()
             ControllerMappings.SysHotkey.SECOND_SCREEN -> toggleSecondScreen()
+            ControllerMappings.SysHotkey.TRANSLATE_SCREEN -> com.armsx2.ScreenTranslator.translate(this)
+            ControllerMappings.SysHotkey.REWIND -> com.armsx2.RewindManager.rewind()
             ControllerMappings.SysHotkey.PREV_SLOT -> cycleSaveSlot(-1)
             // Hold-type hotkeys have no one-shot stick-edge meaning.
             ControllerMappings.SysHotkey.FAST_FORWARD,
@@ -6407,6 +6436,8 @@ open class MainActivityRuntime : ComponentActivity() {
     private val inputDeviceListener = object : android.hardware.input.InputManager.InputDeviceListener {
         override fun onInputDeviceAdded(deviceId: Int) {
             com.armsx2.ui.touch.TouchControls.refreshGamepadConnected()
+            // MatePad fork: pick a button layout for a newly connected controller.
+            com.armsx2.input.ControllerAutoMap.onDeviceAdded(this@MainActivityRuntime, deviceId)
         }
         override fun onInputDeviceChanged(deviceId: Int) {
             triggerAxisKeys.forgetDevice(deviceId)

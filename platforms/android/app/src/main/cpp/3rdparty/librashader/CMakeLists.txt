@@ -87,6 +87,11 @@ set(_lrs_cc "${_lrs_tc}/bin/${_lrs_rust_target}${_lrs_api}-clang")
 if(_lrs_rust_target STREQUAL "armv7-linux-androideabi")
 	set(_lrs_cc "${_lrs_tc}/bin/armv7a-linux-androideabi${_lrs_api}-clang")
 endif()
+# MatePad fork: on a Windows host the NDK's clang wrappers are .cmd files; the extension-less
+# ones are shell scripts that cargo cannot execute.
+if(CMAKE_HOST_WIN32 AND EXISTS "${_lrs_cc}.cmd")
+	set(_lrs_cc "${_lrs_cc}.cmd")
+endif()
 
 if(NOT EXISTS "${_lrs_cc}")
 	message(STATUS "librashader: no NDK clang at ${_lrs_cc} -> DISABLED.")

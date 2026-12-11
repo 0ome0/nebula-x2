@@ -183,6 +183,28 @@ class EmulationMenuViewModel(application: Application) : AndroidViewModel(applic
         NativeApp.renderUpscalemultiplier(normalized)
     }
 
+    /** MatePad fork: one-tap picture presets. 0 Fast (native, no sharpening), 1 Balanced (2x +
+     *  CAS sharpen), 2 Beautiful (3x + stronger CAS sharpen). Each still leaves every individual
+     *  setting editable afterwards; the preset only writes resolution and sharpening. */
+    /** MatePad fork: one-tap screen look (see com.armsx2.ScreenLook). */
+    fun applyScreenLook(look: Int) {
+        val ctx = MainActivityRuntime.instance ?: return
+        val crt = com.armsx2.ScreenLook.crtPresetPath(ctx)
+        updateSettings {
+            when (look) {
+                com.armsx2.ScreenLook.SHARP -> it.copy(graphics = it.graphics.copy(upscaler = com.armsx2.ScreenLook.UPSCALER_FSR1, shaderChainEnabled = false))
+                com.armsx2.ScreenLook.CRT -> it.copy(graphics = it.graphics.copy(upscaler = 0, shaderChainEnabled = true, shaderChainPreset = crt))
+                else -> it.copy(graphics = it.graphics.copy(upscaler = 0, shaderChainEnabled = false))
+            }
+        }
+    }
+
+    fun applyPicturePreset(preset: Int) {
+        val (scale, cas, sharpness) = PICTURE_PRESETS[preset.coerceIn(0, PICTURE_PRESETS.lastIndex)]
+        updateSettings { it.copy(graphics = it.graphics.copy(casMode = cas, casSharpness = sharpness)) }
+        setUpscale(scale)
+    }
+
     fun setAspectRatio(value: Int) = updateSettings { it.copy(output = it.output.copy(aspectRatio = value.coerceIn(0, 8))) }
 
     fun setTextureFiltering(value: Int) = updateSettings { it.copy(graphics = it.graphics.copy(textureFiltering = value.coerceIn(0, 3))) }
@@ -491,3 +513,14 @@ object EmulationMenuInputController {
         return true
     }
 }
+
+/** MatePad fork: (upscale multiplier, CASMode, CASSharpness) per picture preset. */
+internal val PICTURE_PRESETS = listOf(
+    Triple(1f, 0, 50),
+    Triple(2f, 1, 50),
+    Triple(3f, 1, 70),
+)
+
+/** The preset the current settings match, or -1 when the user has tuned them by hand. */
+internal fun matchingPicturePreset(upscale: Float, casMode: Int, casSharpness: Int): Int =
+    PICTURE_PRESETS.indexOfFirst { (s, c, sh) -> s == upscale && c == casMode && (c == 0 || sh == casSharpness) }

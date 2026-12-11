@@ -29,7 +29,7 @@ import androidx.core.content.edit
  * NAME, so an existing user's saved "Dark" no longer matches any entry and falls through to the
  * [Blue] default in [ThemePreferences.load]: same colours, no migration step, nothing to reset.
  */
-enum class ThemeMode { System, MaterialYou, Rgb, Custom, Light, Blue, Purple, Pink, Red, Orange, Green, Teal, Cyan, Black, Oled;
+enum class ThemeMode { Nebula, System, MaterialYou, Rgb, Custom, Light, Blue, Purple, Pink, Red, Orange, Green, Teal, Cyan, Black, Oled;
 
     /** Wallpaper-derived dynamic colour. Needs Android 12; the picker hides it below that. */
     val requiresDynamicColor: Boolean get() = this == MaterialYou
@@ -62,7 +62,8 @@ object ThemePreferences {
         // Name-matched rather than hand-enumerated, so adding a colour needs no change here.
         // Anything unrecognised — including the legacy "Dark" — resolves to Blue, which is
         // exactly what "Dark" used to render as.
-        val stored = MainActivityRuntime.prefs.getString(PreferenceKey, ThemeMode.System.name)
+        // MatePad fork: a fresh install starts on the Nebula theme (the app's own look).
+        val stored = MainActivityRuntime.prefs.getString(PreferenceKey, ThemeMode.Nebula.name)
         mode.value = ThemeMode.entries.firstOrNull { it.name == stored } ?: ThemeMode.Blue
         loadCustomColor()
         loadOledBase()
@@ -436,6 +437,29 @@ private fun tintedDark(
     outlineVariant = outline,
 )
 
+/**
+ * MatePad fork: the app's own look, taken from its launcher icon. Deep space indigo surfaces,
+ * an electric violet accent and a cyan secondary (the icon's glow), so the library reads as its
+ * own app rather than as the upstream blue.
+ */
+private val NebulaScheme = NightScheme.copy(
+    primary = Color(0xFFA78BFF),
+    onPrimary = Color(0xFF14062E),
+    primaryContainer = Color(0xFF3B2580),
+    onPrimaryContainer = Color(0xFFEDE5FF),
+    secondary = Color(0xFF4DE8FF),
+    onSecondary = Color(0xFF002A33),
+    secondaryContainer = Color(0xFF0F4A5C),
+    onSecondaryContainer = Color(0xFFC6F7FF),
+    tertiary = Color(0xFFFF7AD9),
+    background = Color(0xFF0A0820),
+    surface = Color(0xFF15112E),
+    surfaceVariant = Color(0xFF221B47),
+    onSurfaceVariant = Color(0xFFB4AACF),
+    outline = Color(0xFF3E3473),
+    outlineVariant = Color(0xFF2C2557),
+)
+
 private val PurpleScheme = tintedDark(
     accent = Color(0xFFC7A6FF), accentContainer = Color(0xFF3A2A63), onAccentContainer = Color(0xFFEADDFF),
     background = Color(0xFF120E1B), surface = Color(0xFF171223), surfaceRaised = Color(0xFF221A33),
@@ -537,6 +561,7 @@ fun Armsx2Theme(content: @Composable () -> Unit) {
             else -> dynamicLightColorScheme(context)
         }
         ThemeMode.Blue -> NightScheme
+        ThemeMode.Nebula -> NebulaScheme
         ThemeMode.Light -> DayScheme
         ThemeMode.Black -> BlackScheme
         ThemeMode.Oled -> OledScheme

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MatePad fork launcher foreground: glowing white pad, redrawn as a vector from the Canva-generated icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#4DE8FF" android:strokeAlpha="0.18" android:strokeWidth="7" android:pathData="M39,41 H69 A13,13 0 0 1 69,67 H39 A13,13 0 0 1 39,41 Z"/>
+    <path android:strokeColor="#4DE8FF" android:strokeAlpha="0.45" android:strokeWidth="3.5" android:pathData="M39,41 H69 A13,13 0 0 1 69,67 H39 A13,13 0 0 1 39,41 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M39,41 H69 A13,13 0 0 1 69,67 H39 A13,13 0 0 1 39,41 Z"/>
+    <path android:fillColor="#1B2470" android:pathData="M33,52 H45 V56 H33 Z M37,48 H41 V60 H37 Z"/>
+    <path android:strokeColor="#1B2470" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M48,57 L52,55 M54,54 L58,52"/>
+    <path android:fillColor="#1B2470" android:pathData="M65.8,50 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z M69.8,54 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z M65.8,58 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z M61.8,54 a2.2,2.2 0 1 0 4.4,0 a2.2,2.2 0 1 0 -4.4,0 Z"/>
+</vector>

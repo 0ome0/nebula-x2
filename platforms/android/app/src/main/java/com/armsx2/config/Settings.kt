@@ -313,7 +313,8 @@ data class EmuCoreSettings(
     /** EmuCore/EnableCheats — PNACH cheats. */
     val enableCheats: Boolean = false,
     /** EmuCore/EnableWideScreenPatches — 16:9 widescreen patches. */
-    val enableWideScreenPatches: Boolean = false,
+    // MatePad fork: on by default so games fill the 16:10 tablet screen without stretching.
+    val enableWideScreenPatches: Boolean = true,
     /** EmuCore/EnableNoInterlacingPatches — no-interlacing patches. */
     val enableNoInterlacingPatches: Boolean = false,
     /** EmuCore/EnableFastBoot — skip BIOS splash and boot straight to the game.
@@ -329,7 +330,8 @@ data class EmuCoreSettings(
     /** EmuCore/AutoTune — automatic performance tuning: when a game keeps missing frames, the core tries
      *  performance settings one at a time and keeps the ones that help, saved in the game's own settings
      *  (see [com.armsx2.config.AutoTuneStore]). Off by default. */
-    val autoTune: Boolean = false,
+    // MatePad fork: on by default, so each game finds and keeps the settings that run well on this tablet.
+    val autoTune: Boolean = true,
     /** RetroAchievements' options, the [Achievements] INI section. */
     val achievements: AchievementsSettings = AchievementsSettings(),
     /** EmuCore/EnablePINE — the IPC server external tools drive the emulator through

@@ -1177,6 +1177,60 @@ private fun SaveSlotsCard(state: EmulationMenuUiState, viewModel: EmulationMenuV
                 com.armsx2.ui.WindowImpl.openInGameScreen(com.armsx2.ui.InGameScreen.LoadState)
             }
         }
+        // MatePad fork: translate the Japanese on screen into Thai. Closes the menu (resuming the
+        // game) so the capture is the game frame, then pauses again under the result.
+        Spacer(Modifier.height(9.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompactAction(str("translate.menu"), "文", Modifier.weight(1f)) {
+                com.armsx2.ui.InGameOverlay.toggle()
+                com.armsx2.runtime.MainActivityRuntime.instance?.let { com.armsx2.ScreenTranslator.translate(it) }
+            }
+            // Nebula X2: AI game guide - the screen AI says, in Thai, what to do next here.
+            CompactAction(str("guide.menu"), "✦", Modifier.weight(1f)) {
+                com.armsx2.ui.InGameOverlay.toggle()
+                com.armsx2.runtime.MainActivityRuntime.instance?.let {
+                    com.armsx2.ScreenTranslator.translate(it, mode = com.armsx2.ScreenTranslator.Mode.GUIDE)
+                }
+            }
+        }
+        Spacer(Modifier.height(9.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompactAction(str("recap.menu"), "☰", Modifier.weight(1f)) {
+                com.armsx2.ui.InGameOverlay.toggle()
+                com.armsx2.runtime.MainActivityRuntime.instance?.let { com.armsx2.assist.StoryLog.showRecap(it) }
+            }
+            CompactAction(str("vocab.menu"), "あ", Modifier.weight(1f)) {
+                com.armsx2.ui.InGameOverlay.toggle()
+                com.armsx2.runtime.MainActivityRuntime.instance?.let {
+                    com.armsx2.ScreenTranslator.translate(it, mode = com.armsx2.ScreenTranslator.Mode.VOCAB)
+                }
+            }
+            CompactAction(str("vocab.book"), "📖", Modifier.weight(1f)) {
+                com.armsx2.ui.InGameOverlay.toggle()
+                com.armsx2.runtime.MainActivityRuntime.instance?.let { com.armsx2.assist.VocabBook.show(it) }
+            }
+        }
+        // Nebula X2 practice mode: a checkpoint of your own and one-press retries from it.
+        Spacer(Modifier.height(9.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CompactAction(str("practice.set"), "⚑", Modifier.weight(1f)) {
+                com.armsx2.ui.InGameOverlay.toggle()
+                com.armsx2.runtime.MainActivityRuntime.instance?.let { com.armsx2.assist.PracticeMode.setCheckpoint(it) }
+            }
+            CompactAction(str("practice.retryMenu"), "↺", Modifier.weight(1f)) {
+                com.armsx2.ui.InGameOverlay.toggle()
+                com.armsx2.runtime.MainActivityRuntime.instance?.let { com.armsx2.assist.PracticeMode.retry(it) }
+            }
+        }
+        // MatePad fork: rewind (see RewindManager). Closes the menu so the game resumes from the
+        // loaded snapshot.
+        if (com.armsx2.RewindManager.enabled.value) {
+            Spacer(Modifier.height(9.dp))
+            CompactAction(str("rewind.menu"), "⟲", Modifier.fillMaxWidth()) {
+                com.armsx2.ui.InGameOverlay.toggle()
+                com.armsx2.RewindManager.rewind()
+            }
+        }
     }
 }
 
@@ -1209,6 +1263,33 @@ private fun GraphicsPane(state: EmulationMenuUiState, viewModel: EmulationMenuVi
     // game database already turns it on for Dirge, so it lives in All Settings > Renderer >
     // advanced and nowhere a player tuning performance would reach for it.
     CompactAction(str("backend.applyRestart"), "↻", Modifier.fillMaxWidth(), MainActivityRuntime::restart)
+    // MatePad fork: one-tap screen look (normal / sharp FSR / CRT TV).
+    run {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        HorizontalOptions(
+            title = str("screenLook.label"),
+            options = listOf(
+                com.armsx2.ScreenLook.NORMAL to str("screenLook.normal"),
+                com.armsx2.ScreenLook.SHARP to str("screenLook.sharp"),
+                com.armsx2.ScreenLook.CRT to str("screenLook.crt"),
+            ),
+            selected = com.armsx2.ScreenLook.current(ctx, settings.graphics.upscaler, settings.graphics.shaderChainEnabled, settings.graphics.shaderChainPreset),
+            onSelect = viewModel::applyScreenLook,
+            description = str("screenLook.description"),
+        )
+    }
+    // MatePad fork: one-tap picture presets above the detailed resolution controls.
+    HorizontalOptions(
+        title = str("picturePreset.label"),
+        options = listOf(
+            0 to str("picturePreset.fast"),
+            1 to str("picturePreset.balanced"),
+            2 to str("picturePreset.beautiful"),
+        ),
+        selected = matchingPicturePreset(settings.output.upscaleFloat, settings.graphics.casMode, settings.graphics.casSharpness),
+        onSelect = viewModel::applyPicturePreset,
+        description = str("picturePreset.description"),
+    )
     HorizontalOptions(
         title = str("renderer.upscale.label"),
         // Share the full settings-tab list so the sub-native 0.25/0.5/0.75/Native

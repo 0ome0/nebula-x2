@@ -75,7 +75,11 @@ object BatteryWatcher {
         }
     }
 
+    /** MatePad fork: kept for [ThermalGuard]. Application context, so no leak. */
+    private var appContext: Context? = null
+
     fun start(context: Context) {
+        appContext = context.applicationContext
         if (receiver != null) return
         val r = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
@@ -110,6 +114,8 @@ object BatteryWatcher {
         val tempTenths = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
         if (level >= 0 && scale > 0) percent.intValue = (level * 100 / scale).coerceIn(0, 100)
         this.charging.value = charging
+        // MatePad fork: cool mode reads the pack temperature too (fallback for thermal status).
+        appContext?.let { com.armsx2.ThermalGuard.onBatteryTemperature(it, tempTenths) }
 
         if (enabled.value && level in 0..Int.MAX_VALUE && scale > 0) {
             val pct = level * 100 / scale

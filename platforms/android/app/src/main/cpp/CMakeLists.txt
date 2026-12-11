@@ -271,6 +271,16 @@ endif()
 # compiles out, so a missing Rust toolchain can never break the build.
 add_subdirectory(3rdparty/librashader)
 
+# MatePad fork: on-device screen translator (Qwen-VL through llama.cpp), its own libqwenvl.so so
+# the emulator core links none of it. The model files are downloaded in the app, not shipped.
+option(ARMSX2_ENABLE_QWENVL "Build the on-device translator (llama.cpp)" ON)
+if(ARMSX2_ENABLE_QWENVL)
+	add_subdirectory(3rdparty/llamacpp)
+	add_library(qwenvl SHARED qwenvl/qwen_translate.cpp qwenvl/qwenvl_jni.cpp)
+	target_compile_options(qwenvl PRIVATE -Wno-deprecated-declarations -fexceptions -frtti)
+	target_link_libraries(qwenvl PRIVATE mtmd llama ggml log)
+endif()
+
 # FFmpeg for PS2 Mode's CD Player and DVD player only (libps2media.so below; the core links none of
 # it). Built from a pinned release at configure time and OPTIONAL in the same way: where it cannot
 # be built, ARMSX2_HAVE_FFMPEG stays off and the players play what Android's own player plays.

@@ -242,6 +242,12 @@ fun AppTab() {
                 // GL-fail devices already get) instead of the GLES3 XMB wave. The colour options below
                 // apply to it too. No effect if a custom background image is set.
                 ToggleRow(
+                    label = str("app.bg.nebula"),
+                    value = com.armsx2.ui.home.LibraryBackground.nebula.value,
+                    description = str("app.bg.nebula.desc"),
+                    onChange = { com.armsx2.ui.home.LibraryBackground.setNebula(it) },
+                )
+                ToggleRow(
                     label = str("app.bg.simple"),
                     value = com.armsx2.ui.home.LibraryBackground.animated2D.value,
                     description = str("app.bg.simple.desc"),
@@ -880,6 +886,37 @@ fun AppTab() {
             description = str("app.heatWarnings.desc"),
             onChange = { com.armsx2.BatteryWatcher.setHeat(it) },
         )
+        // MatePad fork: cool mode (see ThermalGuard).
+        val thermalContext = androidx.compose.ui.platform.LocalContext.current
+        ToggleRow(
+            label = str("thermal.coolMode.label"),
+            value = com.armsx2.ThermalGuard.enabled.value,
+            description = str("thermal.coolMode.desc"),
+            onChange = { com.armsx2.ThermalGuard.set(thermalContext, it) },
+        )
+        // MatePad fork: rewind.
+        ToggleRow(
+            label = str("rewind.label"),
+            value = com.armsx2.RewindManager.enabled.value,
+            description = str("rewind.desc"),
+            onChange = { com.armsx2.RewindManager.setEnabled(thermalContext, it) },
+        )
+        if (com.armsx2.RewindManager.enabled.value) {
+            IntSliderRow(
+                label = str("rewind.interval"),
+                value = com.armsx2.RewindManager.intervalSec.intValue,
+                min = 2,
+                max = 30,
+                description = str("rewind.interval.desc"),
+                valueFormatter = { "${it}s" },
+                onReset = { com.armsx2.RewindManager.setInterval(5) },
+                onChange = { com.armsx2.RewindManager.setInterval(it) },
+            )
+        }
+        // MatePad fork: Japanese → Thai screen translator settings.
+        TranslatorSection()
+        // MatePad fork: ISO → CHD converter.
+        ChdConvertSection()
 
         // How the regular UI looks: PS2 Mode draws the console's own screens, so its lists leave this out.
         RegularUiOnly {

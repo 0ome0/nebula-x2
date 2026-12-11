@@ -260,7 +260,18 @@ object ConfigStore {
         // on too many setups. Everyone starts on PCSX2's two-frame queue and can opt in from the
         // Performance tab. Settings.vsyncQueueSize already defaults to 2, so this just materialises
         // the global save that the rest of the config layer keys "is this a fresh install?" off.
-        saveGlobal(freshInstallSettings(hasVulkan11()))
+        val fresh = freshInstallSettings(hasVulkan11())
+        // MatePad fork: Huawei Kirin tablets (Maleoon GPU) crash in the Vulkan driver when a game
+        // starts, while OpenGL runs; start those on OpenGL.
+        saveGlobal(if (isHuaweiKirin()) fresh.copy(output = fresh.output.copy(renderer = "opengl")) else fresh)
+    }
+
+    private fun isHuaweiKirin(): Boolean {
+        val maker = android.os.Build.MANUFACTURER.orEmpty().uppercase()
+        if (maker != "HUAWEI" && maker != "HONOR") return false
+        val soc = if (android.os.Build.VERSION.SDK_INT >= 31) android.os.Build.SOC_MODEL.orEmpty() else ""
+        return android.os.Build.HARDWARE.orEmpty().lowercase().startsWith("kirin") ||
+            soc.lowercase().contains("kirin") || android.os.Build.HARDWARE.orEmpty().lowercase().startsWith("hi")
     }
 
     /** Whether the system Vulkan driver reports version 1.1 or newer, the version the Vulkan renderer asks for.

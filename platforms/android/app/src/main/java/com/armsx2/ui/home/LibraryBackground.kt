@@ -39,6 +39,14 @@ object LibraryBackground {
      */
     val animated2D = mutableStateOf(false)
 
+    /** MatePad fork (Nebula X2): the starfield backdrop. Default on; off brings back the XMB wave. */
+    val nebula = mutableStateOf(true)
+    private const val PREF_NEBULA = "library.bg.nebula"
+    fun setNebula(on: Boolean) {
+        nebula.value = on
+        runCatching { MainActivityRuntime.prefs.edit().putBoolean(PREF_NEBULA, on).apply() }
+    }
+
     /**
      * Draw an animated screensaver ([SaverGlView]) instead of the XMB wave. Which one is
      * [saverKind]; this is just the on/off.
@@ -124,6 +132,7 @@ object LibraryBackground {
         loaded = true
         uri.value = runCatching { MainActivityRuntime.prefs.getString(PREF, null) }.getOrNull()
         animated2D.value = runCatching { MainActivityRuntime.prefs.getBoolean(PREF_ANIM, false) }.getOrDefault(false)
+        nebula.value = runCatching { MainActivityRuntime.prefs.getBoolean(PREF_NEBULA, true) }.getOrDefault(true)
         flurry.value = runCatching { MainActivityRuntime.prefs.getBoolean(PREF_FLURRY, false) }.getOrDefault(false)
         solid.value = runCatching { MainActivityRuntime.prefs.getBoolean(PREF_SOLID, false) }.getOrDefault(false)
         flurryPreset.value = runCatching { MainActivityRuntime.prefs.getInt(PREF_FLURRY_PRESET, 99) }.getOrDefault(99)

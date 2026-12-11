@@ -67,6 +67,8 @@ val armsx2GitCommit: Provider<String> = providers.gradleProperty("armsx2.commit"
 ).map { raw -> raw.trim().takeIf { Regex("[0-9a-fA-F]{7,40}").matches(it) }?.lowercase() ?: "" }
 // Home-screen label. The nightly overrides this with @string/app_name_nightly so the two installs
 // are distinguishable; everything else keeps the localized default.
+// MatePad fork: -Parmsx2.inAppUpdater=false turns the GitHub-release updater off in the github flavor.
+val armsx2InAppUpdater = providers.gradleProperty("armsx2.inAppUpdater").orElse("true")
 val armsx2AppLabel = providers.gradleProperty("armsx2.appLabel").orElse("@string/app_name")
 val armsx2SigningPropertiesFile = rootProject.file("armsx2_keystore.properties")
 val armsx2SigningProperties = Properties().apply {
@@ -286,7 +288,7 @@ android {
             // In-app GitHub-release updater. Github flavor only — Play forbids self-updating,
             // so the real updater + REQUEST_INSTALL_PACKAGES live in src/github and this stays
             // false for play (which uses the src/play no-op stub).
-            buildConfigField("boolean", "IN_APP_UPDATER", "true")
+            buildConfigField("boolean", "IN_APP_UPDATER", armsx2InAppUpdater.get())
             // LSFG frame generation. Github flavor only, for two independent reasons: the
             // upstream project's consumer app is licensed "No Play Store", and the feature
             // only works when the user supplies their own Lossless.dll, which is not a shape
@@ -480,3 +482,18 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// MatePad fork: after a github release build, copy the APK next to the repo as
+// NebulaX2-v<versionName>.apk so every build carries its version in the file name.
+val matepadApkName = providers.gradleProperty("armsx2.versionName").orElse("dev").map { "NebulaX2-v$it.apk" }
+val copyMatepadApk = tasks.register("copyMatepadApk") {
+    val src = layout.buildDirectory.file("outputs/apk/github/release/app-github-release.apk")
+    val destDir = rootProject.layout.projectDirectory.asFile.resolve("../../..").canonicalFile
+    doNotTrackState("copies into the workspace folder outside the build")
+    doLast {
+        val dest = destDir.resolve(matepadApkName.get())
+        src.get().asFile.copyTo(dest, overwrite = true)
+        logger.lifecycle("MatePad APK: $dest")
+    }
+}
+tasks.matching { it.name == "assembleGithubRelease" }.configureEach { finalizedBy(copyMatepadApk) }

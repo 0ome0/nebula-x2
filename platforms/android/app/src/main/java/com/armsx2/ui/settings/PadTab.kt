@@ -349,6 +349,25 @@ fun PadTab(@Suppress("UNUSED_PARAMETER") state: MutableState<Settings>) {
                 com.armsx2.input.PadRouter.setAllToPlayer1(it)
                 refreshToken.intValue++
             }
+            // MatePad fork: automatic controller mapping (see input/ControllerAutoMap).
+            ToggleRow(
+                str("pad.automap.label"),
+                com.armsx2.input.ControllerAutoMap.isEnabled(),
+                description = str("pad.automap.description"),
+            ) {
+                com.armsx2.input.ControllerAutoMap.setEnabled(it)
+                refreshToken.intValue++
+            }
+            val autoMapContext = androidx.compose.ui.platform.LocalContext.current
+            DescribedActionRow("pad.automap.now", str("pad.automap.now"), str("pad.automap.now.description")) {
+                val hit = android.view.InputDevice.getDeviceIds().toList().mapNotNull { id ->
+                    com.armsx2.input.ControllerAutoMap.applyNow(id)?.let { android.view.InputDevice.getDevice(id)?.name ?: "" }
+                }.lastOrNull()
+                val msg = if (hit != null) com.armsx2.i18n.I18n.get("pad.automap.applied").replace("{name}", hit)
+                          else com.armsx2.i18n.I18n.get("pad.automap.none")
+                android.widget.Toast.makeText(autoMapContext, msg, android.widget.Toast.LENGTH_LONG).show()
+                refreshToken.intValue++
+            }
             val pads = remember(refreshToken.intValue) { com.armsx2.input.PadRouter.connectedPads() }
             if (pads.isNotEmpty()) {
                 if (!allToPlayer1) HelpText(str("pad.assign.help"))

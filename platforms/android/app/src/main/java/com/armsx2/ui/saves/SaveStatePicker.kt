@@ -316,7 +316,7 @@ fun SaveStatePickerScreen(mode: SaveMode, onBack: () -> Unit) {
 @Composable
 private fun AutoOptions(modifier: Modifier = Modifier) {
     val prefs = MainActivityRuntime.prefs
-    var autoSave by remember { mutableStateOf(prefs.getBoolean("autoSaveOnExit", false)) }
+    var autoSave by remember { mutableStateOf(prefs.getBoolean("autoSaveOnExit", true)) }
     var autoLoad by remember { mutableStateOf(prefs.getBoolean("autoLoadOnBoot", false)) }
     var interval by remember {
         mutableIntStateOf(prefs.getInt(MainActivityRuntime.KEY_AUTOSAVE_INTERVAL_MIN, 0))

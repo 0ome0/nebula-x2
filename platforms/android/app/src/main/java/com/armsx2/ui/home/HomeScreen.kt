@@ -78,6 +78,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -154,6 +155,7 @@ fun HomeScreen(
     var overflowMenu by remember { mutableStateOf(false) }
     var showExitConfirm by remember { mutableStateOf(false) }
     var menuGame by remember { mutableStateOf<GameInfo?>(null) }
+    var onlineCoverGame by remember { mutableStateOf<GameInfo?>(null) }
     // Separate from menuGame: the category sheet REPLACES the game menu rather than nesting
     // inside it, so the menu closes as this opens and B backs out of one modal, not two.
     var categoryGame by remember { mutableStateOf<GameInfo?>(null) }
@@ -298,6 +300,8 @@ fun HomeScreen(
                     if (LibraryBackground.solid.value) {
                         // One plain colour, nothing moving (issue #1094).
                         LibrarySolidBackground(Modifier.fillMaxSize())
+                    } else if (LibraryBackground.nebula.value && !LibraryBackground.flurry.value && !LibraryBackground.animated2D.value) {
+                        NebulaBackground(Modifier.fillMaxSize())
                     } else if (LibraryBackground.flurry.value) {
                         // Flurry falls back to the 2D backdrop when GL cannot come up, as XmbGlView does.
                         var flurryGl by remember { mutableStateOf<Boolean?>(null) }
@@ -373,7 +377,7 @@ fun HomeScreen(
             // cell width. Bigger cells mean bigger covers and fewer, better-spaced columns. Opt-in:
             // 1.0 everywhere until the user moves the Cover size slider.
             val coverScale = com.armsx2.ui.UiScale.coverScale.value
-            val gridCellDp = (if (compact) 104f else 118f) * coverScale
+            val gridCellDp = (if (compact) 104f else 150f) * coverScale
             val columns = if (state.layout == LibraryLayout.Grid) {
                 GridCells.Adaptive(gridCellDp.dp)
             } else {
@@ -388,7 +392,7 @@ fun HomeScreen(
                 // MUST track gridCellDp — this feeds HomeInputController's Up/Down step, so if the
                 // estimate and the real column count diverge, controller navigation skips rows.
                 LibraryLayout.Grid ->
-                    (maxWidth.value / ((if (compact) 112f else 128f) * coverScale)).toInt().coerceAtLeast(1)
+                    (maxWidth.value / ((if (compact) 112f else 160f) * coverScale)).toInt().coerceAtLeast(1)
                 LibraryLayout.Shelf ->
                     (maxWidth.value / (((if (compact) 84f else 100f) * coverScale) + 20f)).toInt().coerceIn(3, 8)
                 LibraryLayout.List -> 1
@@ -1041,6 +1045,20 @@ fun HomeScreen(
         )
     }
 
+    onlineCoverGame?.let { g -> OnlineCoverDialog(g) { onlineCoverGame = null } }
+    LaunchedEffect(Unit) { com.armsx2.assist.ThaiPatches.refresh(context) }
+    if (com.armsx2.assist.ThaiPatches.showList.value) {
+        ThaiPatchList(state.allGames) { com.armsx2.assist.ThaiPatches.showList.value = false }
+    }
+    LaunchedEffect(OnlineCoverSearch.requestAuto.value) {
+        if (!OnlineCoverSearch.requestAuto.value) return@LaunchedEffect
+        OnlineCoverSearch.requestAuto.value = false
+        val games = viewModel.state.value.visibleGames
+        android.widget.Toast.makeText(context, com.armsx2.i18n.I18n.get("covers.online.autoStart"), android.widget.Toast.LENGTH_SHORT).show()
+        val n = withContext(Dispatchers.IO) { OnlineCoverSearch.autoFill(context, games) }
+        android.widget.Toast.makeText(context, com.armsx2.i18n.I18n.get("covers.online.autoDone").replace("%d", n.toString()), android.widget.Toast.LENGTH_LONG).show()
+    }
+
     menuGame?.let { game ->
         // Tri-state on purpose: null while identifying, blank when the image cannot be identified.
         // produceState alone cannot tell those apart — both are null — so an unidentifiable game
@@ -1098,6 +1116,14 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
+                com.armsx2.assist.ThaiPatches.find(game)?.let { tp ->
+                    Text(
+                        str("thaiPatch.has").replace("{team}", tp.team) + if (tp.version.isNotBlank()) " (${tp.version})" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
                 GameMenuAction("▶", str("action.play"), "game-menu.play") {
                     menuGame = null
                     viewModel.launch(game)
@@ -1120,6 +1146,10 @@ fun HomeScreen(
                             com.armsx2.navigation.AppRoute.SaveManager(focusSerial = game.serial),
                         )
                     }
+                }
+                GameMenuAction("🔎", str("covers.online.menu"), "game-menu.onlinecover") {
+                    menuGame = null
+                    onlineCoverGame = game
                 }
                 GameMenuAction("⚙", str("action.settings"), "game-menu.settings") {
                     menuGame = null
@@ -1913,6 +1943,16 @@ private fun LibraryOverflowMenu(
                 closeThen { com.armsx2.CoverSource.editing.value = true }
             }
         }
+        LibraryOverflowItem(glyph = "TH", label = str("thaiPatch.list")) {
+            closeThen { com.armsx2.assist.ThaiPatches.showList.value = true }
+        }
+        LibraryOverflowItem(
+            glyph = "🔎",
+            label = str("covers.online.auto"),
+            trailing = OnlineCoverSearch.autoProgress.value,
+        ) {
+            closeThen { if (OnlineCoverSearch.autoProgress.value == null) OnlineCoverSearch.requestAuto.value = true }
+        }
         LibraryOverflowItem(
             glyph = "A/あ",
             label = str("games.overflow.englishTitles"),
@@ -2093,18 +2133,51 @@ private fun GameGridCard(
     onLaunch: () -> Unit,
     onDetails: () -> Unit,
 ) {
+    // Nebula X2: covers lift toward you when selected and sink a little under a finger, and
+    // drift in from below the first time they appear.
+    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        when { pressed -> 0.94f; selected -> 1.06f; else -> 1f },
+        androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 420f),
+        label = "coverScale",
+    )
+    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.tween(380)) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = { onSelect(); onLaunch() }, onLongClick = onDetails),
+            .graphicsLayer {
+                scaleX = scale; scaleY = scale
+                alpha = appear.value
+                translationY = (1f - appear.value) * 24.dp.toPx()
+            }
+            .combinedClickable(interactionSource = press, indication = null, onClick = { onSelect(); onLaunch() }, onLongClick = onDetails),
     ) {
-        GameCover(
-            game,
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(coverAspectRatio())
-                .coverFrame(selected, 2.dp, MaterialTheme.colorScheme.primary, memcard = showsMemcardCover(game)),
-        )
+        Box {
+            GameCover(
+                game,
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(coverAspectRatio())
+                    .coverFrame(selected, 2.dp, MaterialTheme.colorScheme.primary, memcard = showsMemcardCover(game)),
+            )
+            // Nebula X2: this game has a Thai fan translation somewhere (names only, no links).
+            if (remember(game.uri, com.armsx2.assist.ThaiPatches.list.value) { com.armsx2.assist.ThaiPatches.find(game) } != null) {
+                Text(
+                    "TH",
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(5.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xE6A78BFF))
+                        .padding(horizontal = 5.dp, vertical = 1.dp),
+                    color = Color(0xFF14062E),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
         if (coverNames()) {
             Spacer(Modifier.height(4.dp))
             Text(
@@ -2165,16 +2238,17 @@ private fun GameListCard(game: GameInfo, selected: Boolean, onClick: () -> Unit,
 private fun RecentGameCard(game: GameInfo, selected: Boolean = false, onClick: () -> Unit, onDetails: () -> Unit) {
     Column(
         modifier = Modifier
-            .width(102.dp)
+            .width(148.dp)
             .combinedClickable(onClick = onClick, onLongClick = onDetails),
     ) {
         GameCover(
             game,
             Modifier.fillMaxWidth().aspectRatio(coverAspectRatio())
-                .coverFrame(selected, 2.5.dp, Color(0xFF3DA5FF), memcard = showsMemcardCover(game)),
+                .coverFrame(selected, 2.5.dp, Color(0xFF4DE8FF), memcard = showsMemcardCover(game)),
+            cornerRadius = 16.dp,
         )
-        Spacer(Modifier.height(5.dp))
-        Text(game.displayTitle(EnglishTitles.enabled.value), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(6.dp))
+        Text(game.displayTitle(EnglishTitles.enabled.value), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -2782,3 +2856,40 @@ private fun ShelfGameCard(game: GameInfo, width: Dp, reflectionHeight: Dp, selec
     }
 }
 
+
+
+/** Nebula X2: PS2 games with a Thai fan translation, marking the ones already in the library. */
+@Composable
+private fun ThaiPatchList(library: List<GameInfo>, onDismiss: () -> Unit) {
+    val owned = remember(library) { library.mapNotNull { com.armsx2.assist.ThaiPatches.find(it) }.toSet() }
+    com.armsx2.ui.common.PadModal(key = "thai-patches", onDismiss = onDismiss) {
+        Surface(
+            modifier = Modifier.widthIn(min = 320.dp, max = 620.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(Modifier.padding(20.dp).heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(str("thaiPatch.list"), style = MaterialTheme.typography.titleLarge)
+                Text(str("thaiPatch.note"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                com.armsx2.assist.ThaiPatches.all.forEach { e ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(e.title, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                str("thaiPatch.team").replace("{team}", e.team) + if (e.version.isNotBlank()) " · ${e.version}" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (e in owned) Text(str("thaiPatch.owned"), color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.controllerFocusable("thai-patches.close", onConfirm = onDismiss)) {
+                        Text(str("translate.continue"))
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1840,14 +1840,16 @@ data class TouchLayout(val buttons: List<TouchButtonCfg>) {
                 // the top (so they're reachable to grab/enable) and above the main
                 // controls. Users enable + reposition them in the editor; configure each
                 // macro's button set in Pad settings → Touch Macros.
-                TouchButtonCfg(TouchButtonId.FAST_FORWARD, 0.30f, 0.40f, 44f, enabled = false),
+                // MatePad fork: fast-forward and quick save/load ON in the tablet default, in the
+                // free band at the top centre between the shoulder buttons.
+                TouchButtonCfg(TouchButtonId.FAST_FORWARD, 0.58f, 0.10f, 44f),
                 TouchButtonCfg(TouchButtonId.MACRO1, 0.40f, 0.40f, 42f, enabled = false),
                 TouchButtonCfg(TouchButtonId.MACRO2, 0.48f, 0.40f, 42f, enabled = false),
                 TouchButtonCfg(TouchButtonId.MACRO3, 0.56f, 0.40f, 42f, enabled = false),
                 TouchButtonCfg(TouchButtonId.MACRO4, 0.64f, 0.40f, 42f, enabled = false),
                 // Quick save/load-state buttons — also OPT-IN (disabled). Second row.
-                TouchButtonCfg(TouchButtonId.SAVE_STATE, 0.30f, 0.54f, 44f, enabled = false),
-                TouchButtonCfg(TouchButtonId.LOAD_STATE, 0.38f, 0.54f, 44f, enabled = false),
+                TouchButtonCfg(TouchButtonId.SAVE_STATE, 0.42f, 0.10f, 44f),
+                TouchButtonCfg(TouchButtonId.LOAD_STATE, 0.50f, 0.10f, 44f),
                 TouchButtonCfg(TouchButtonId.SCREENSHOT, 0.46f, 0.54f, 44f, enabled = false),
                 // Extra analog button, parked directly above the D-PAD (0.10, 0.55) — not above the
                 // left stick, which is where it first went. The button is for sprint/jump held while

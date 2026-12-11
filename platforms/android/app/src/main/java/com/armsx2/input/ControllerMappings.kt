@@ -1202,6 +1202,10 @@ object ControllerMappings {
         // Back) would lose unsaved progress. Appended last for the persisted-by-ordinal reason above.
         CLOSE_GAME_NOW("pad.closegamenow.keycode", "Close Game (no confirm)"),
         QUIT_APP_NOW("pad.quitappnow.keycode", "Close Game & Quit (no confirm)"),
+        // MatePad fork: translate the Japanese on screen into Thai (ScreenTranslator). Appended last
+        // for the persisted-by-ordinal reason above.
+        TRANSLATE_SCREEN("pad.translatescreen.keycode", "Translate Screen (JP/EN → TH)"),
+        REWIND("pad.rewind.keycode", "Rewind"),
     }
 
     /**
