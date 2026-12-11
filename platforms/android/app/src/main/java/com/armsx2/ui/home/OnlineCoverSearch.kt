@@ -128,6 +128,9 @@ object OnlineCoverSearch {
         games.forEachIndexed { i, game ->
             autoProgress.value = "${i + 1}/${games.size}"
             if (CustomCovers.matchIn(custom, game) != null) return@forEachIndexed
+            // Only real discs the game database knows: a web image search on a bare file name found
+            // unrelated pictures for files that were not games at all.
+            if (game.serial.isNullOrBlank()) return@forEachIndexed
             val repo = runCatching { game.coverUrlAs(false) }.getOrNull()
             if (repo != null && headOk(repo)) return@forEachIndexed
             for (u in search(game).take(5)) {

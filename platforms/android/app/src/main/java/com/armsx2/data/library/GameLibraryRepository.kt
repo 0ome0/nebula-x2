@@ -25,6 +25,35 @@ import org.json.JSONObject
 import java.io.File
 
 class GameLibraryRepository(private val context: Context) {
+    /** Nebula X2: the emulator's own data folders, never game folders (a library pointed at the app's
+     *  data folder listed BIOS files, shader caches and logs as games). */
+    private val skipFolders = setOf(
+        "bios", "cache", "logs", "shaders", "memcards", "sstates", "snaps", "covers", "cheats", "cheats_ws",
+        "patches", "inis", "textures", "videos", "gamesettings", "inputprofiles", "debug", "bugreports",
+        "translate", "translate_cache", "models", "vulkan", "shadercache",
+    )
+
+    /**
+     * Nebula X2: files with a game's extension that are not games. A .gz that packs a text or log file,
+     * a BIOS dump (ps2-0160e-20020319.bin, SCPH-39001.bin), and anything under 16 MB as a .bin/.img/.dump:
+     * a PS2 disc image is hundreds of megabytes, a BIOS 4 MB, a pipeline cache a few.
+     */
+    private fun notAGame(name: String, extension: String, size: () -> Long): Boolean {
+        val lower = name.lowercase()
+        if (extension == "gz") {
+            val inner = lower.removeSuffix(".gz").substringAfterLast('.', "")
+            if (inner !in setOf("iso", "bin", "img", "mdf", "nrg")) return true
+        }
+        val stem = lower.substringBeforeLast('.')
+        if (Regex("""^ps2-\d{4}[a-z]-\d{8}""").containsMatchIn(stem) || Regex("""^scph-?\d{4,6}""").containsMatchIn(stem)) return true
+        if (stem.startsWith("vulkan_pipelines") || stem.contains("pipeline_cache")) return true
+        if (extension in setOf("bin", "img", "dump")) {
+            val bytes = size()
+            if (bytes in 1 until 16L * 1024 * 1024) return true
+        }
+        return false
+    }
+
     private val gameExtensions = setOf(
         "iso", "chd", "cso", "zso", "gz", "bin", "mdf", "img", "nrg", "dump", "elf", Arcade.EXTENSION,
         // A multi-disc playlist, listed in place of its discs (see M3uPlaylist).
@@ -227,6 +256,7 @@ class GameLibraryRepository(private val context: Context) {
         )
         children.forEach { file ->
             if (file.isDirectory) {
+                if ((names[file] ?: "").lowercase() in skipFolders) return@forEach
                 if (!arcade.ownsFolder(names[file])) scanDocumentTree(file, output, depth + 1, maxDepth)
                 return@forEach
             }
@@ -239,6 +269,7 @@ class GameLibraryRepository(private val context: Context) {
             }
             val extension = name.substringAfterLast('.', "").lowercase()
             if (extension !in gameExtensions) return@forEach
+            if (notAGame(name, extension) { runCatching { file.length() }.getOrDefault(0L) }) return@forEach
             if (extension == Arcade.EXTENSION) {
                 val game = arcade.games[file.uri.toString()]
                 if (game != null && !treeHasMedia(game, children, names)) return@forEach
@@ -279,6 +310,7 @@ class GameLibraryRepository(private val context: Context) {
         )
         children.forEach { file ->
             if (file.isDirectory) {
+                if (file.name.lowercase() in skipFolders) return@forEach
                 if (!arcade.ownsFolder(file.name)) scanRawDirectory(file, output, depth + 1, accept, maxDepth)
                 return@forEach
             }
@@ -290,6 +322,7 @@ class GameLibraryRepository(private val context: Context) {
             }
             val extension = file.extension.lowercase()
             if (extension !in accept) return@forEach
+            if (accept === gameExtensions && notAGame(file.name, extension) { file.length() }) return@forEach
             val uri = Uri.fromFile(file)
             if (extension == Arcade.EXTENSION) {
                 val game = arcade.games[file.absolutePath]
@@ -497,7 +530,7 @@ class GameLibraryRepository(private val context: Context) {
         /** Bumped when a scan finds different games in the same folders. 2: arcade games kept as their
          *  own files (ArcadeFiles), and their sets no longer listed as PS2 games.
          *  3: gzip images probed for their serial. 4: .m3u playlists, in place of the discs they list. */
-        const val SCAN_RULES = 4
+        const val SCAN_RULES = 5
 
         const val MaxScanDepth = 12
         val probeExtensions = setOf("iso", "bin", "chd", "gz", "img", "mdf", "nrg", "dump")
