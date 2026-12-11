@@ -64,6 +64,12 @@ fun AppTab() {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Nebula X2: Simple shows only the essentials; Advanced shows every setting.
+        UiModeSwitch()
+        if (UiMode.simple.value) {
+            SimpleAppTab()
+            return@Column
+        }
         // In-app GitHub-release updater. Github (sideload) flavor only: the play flavor's
         // UpdaterEntry is a no-op stub and IN_APP_UPDATER is false, so no updater code or
         // REQUEST_INSTALL_PACKAGES ships in the AAB (build-play-aab.sh also fails closed).
@@ -1520,4 +1526,64 @@ private fun clearAppCaches(context: android.content.Context): String {
     }
     com.armsx2.ui.ps2.ps2Toast(context, summary, long = false)
     return summary
+}
+
+
+/** Nebula X2: Simple vs Advanced settings. Simple (default) hides the emulator's deep settings. */
+object UiMode {
+    private const val PREF = "ui.simpleMode"
+    val simple = androidx.compose.runtime.mutableStateOf(
+        runCatching { com.armsx2.runtime.MainActivityRuntime.prefs.getBoolean(PREF, true) }.getOrDefault(true),
+    )
+    fun set(on: Boolean) {
+        simple.value = on
+        runCatching { com.armsx2.runtime.MainActivityRuntime.prefs.edit().putBoolean(PREF, on).apply() }
+    }
+}
+
+@Composable
+private fun UiModeSwitch() {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(str("uimode.title"), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(true to "uimode.simple", false to "uimode.advanced").forEach { (simple, key) ->
+                val apply = { UiMode.set(simple) }
+                FilterChip(
+                    selected = UiMode.simple.value == simple,
+                    onClick = apply,
+                    label = { Text(str(key)) },
+                    shape = RoundedCornerShape(11.dp),
+                    modifier = Modifier.controllerFocusable("uimode.$simple", RoundedCornerShape(11.dp), onConfirm = apply),
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            str(if (UiMode.simple.value) "uimode.simple.desc" else "uimode.advanced.desc"),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** The essentials: AI translation (with the model download in plain sight), rewind, ISO to CHD. */
+@Composable
+private fun SimpleAppTab() {
+    Text(str("hub.ai.title"), style = MaterialTheme.typography.titleMedium)
+    TranslatorBody()
+    val ctx = LocalContext.current
+    ToggleRow(
+        label = str("thermal.coolMode.label"),
+        value = com.armsx2.ThermalGuard.enabled.value,
+        description = str("thermal.coolMode.desc"),
+        onChange = { com.armsx2.ThermalGuard.set(ctx, it) },
+    )
+    ToggleRow(
+        label = str("rewind.label"),
+        value = com.armsx2.RewindManager.enabled.value,
+        description = str("rewind.desc"),
+        onChange = { com.armsx2.RewindManager.setEnabled(ctx, it) },
+    )
+    ChdConvertSection()
 }

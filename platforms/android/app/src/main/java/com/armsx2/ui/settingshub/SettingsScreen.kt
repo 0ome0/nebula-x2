@@ -440,7 +440,15 @@ private fun SettingsCategoryBar(
     }
 }
 
-private fun settingsSections() = listOf(
+private fun settingsSections() = allSettingsSections().filter {
+    // Nebula X2 Simple mode: only the tabs most players need.
+    !com.armsx2.ui.settings.UiMode.simple.value || it.category in setOf(
+        SettingsCategory.General, SettingsCategory.Info, SettingsCategory.Graphics,
+        SettingsCategory.Controls, SettingsCategory.Patches, SettingsCategory.About,
+    )
+}
+
+private fun allSettingsSections() = listOf(
     SettingsSection(SettingsCategory.General, "tab.app", "⌂"),
     SettingsSection(SettingsCategory.Info, "tab.info", "ⓘ"),
     SettingsSection(SettingsCategory.Performance, "tab.performance", "↯"),

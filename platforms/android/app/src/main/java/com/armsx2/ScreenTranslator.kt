@@ -134,7 +134,7 @@ object ScreenTranslator {
         if (busy) return
         val local = engine == ENGINE_LOCAL
         if (local && !com.armsx2.translate.LocalModel.current(activity).isDownloaded(activity)) {
-            WelcomeBanner.show(I18n.get("translate.needModel"))
+            offerModelDownload(activity)
             return
         }
         if (!local && (apiKey.isBlank() || baseUrl.isBlank())) {
@@ -173,6 +173,26 @@ object ScreenTranslator {
                 activity.runOnUiThread { WelcomeBanner.show(msg) }
                 busy = false
             }
+        }
+    }
+
+    /** No model yet: offer the download right here instead of sending the player to Settings. */
+    private fun offerModelDownload(activity: Activity) {
+        val m = com.armsx2.translate.LocalModel.current(activity)
+        if (com.armsx2.translate.LocalModel.downloading.value != null) {
+            WelcomeBanner.show(I18n.get("translate.local.downloading").replace("{pct}", (com.armsx2.translate.LocalModel.progress.value * 100).toInt().toString()))
+            return
+        }
+        activity.runOnUiThread {
+            AlertDialog.Builder(activity)
+                .setTitle(I18n.get("model.ask.title"))
+                .setMessage(I18n.get("model.ask.body").replace("{name}", m.label).replace("{mb}", m.approxMb.toString()))
+                .setPositiveButton(I18n.get("translate.local.download")) { _, _ ->
+                    com.armsx2.translate.LocalModel.download(activity, m)
+                    WelcomeBanner.show(I18n.get("model.ask.started"))
+                }
+                .setNegativeButton(I18n.get("translate.cancel"), null)
+                .show()
         }
     }
 

@@ -642,7 +642,12 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!toolbarBottom) {
-                    item(span = { GridItemSpan(maxLineSpan) }) { libraryToolbar(false) }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            libraryToolbar(false)
+                            NebulaHub()
+                        }
+                    }
                 }
                 if (state.initialized && showSearch && !toolbarBottom) {
                     item(span = { GridItemSpan(maxLineSpan) }) { librarySearch(Modifier.fillMaxWidth()) }
@@ -1047,6 +1052,27 @@ fun HomeScreen(
 
     onlineCoverGame?.let { g -> OnlineCoverDialog(g) { onlineCoverGame = null } }
     LaunchedEffect(Unit) { com.armsx2.assist.ThaiPatches.refresh(context) }
+    if (NebulaHubState.translator.value) {
+        com.armsx2.ui.common.PadModal(key = "ai-translator", onDismiss = { NebulaHubState.translator.value = false }) {
+            Surface(
+                modifier = Modifier.widthIn(min = 320.dp, max = 640.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Column(Modifier.padding(20.dp).heightIn(max = 600.dp).verticalScroll(rememberScrollState())) {
+                    Text(str("hub.ai.title"), style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(8.dp))
+                    com.armsx2.ui.settings.TranslatorBody()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        val close = { NebulaHubState.translator.value = false }
+                        TextButton(onClick = close, modifier = Modifier.controllerFocusable("ai-translator.close", onConfirm = close)) {
+                            Text(str("translate.continue"))
+                        }
+                    }
+                }
+            }
+        }
+    }
     if (com.armsx2.assist.ThaiPatches.showList.value) {
         ThaiPatchList(state.allGames) { com.armsx2.assist.ThaiPatches.showList.value = false }
     }
@@ -2901,6 +2927,40 @@ private fun ThaiPatchList(library: List<GameInfo>, onDismiss: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+
+/** Nebula X2: what the AI-translator modal shows; also opened from the in-game "need model" prompt. */
+object NebulaHubState {
+    val translator = mutableStateOf(false)
+}
+
+/** Nebula X2: the app's own features as big buttons on the library, not buried in menus. */
+@Composable
+private fun NebulaHub() {
+    @Composable
+    fun HubButton(glyph: String, label: String, id: String, modifier: Modifier, onClick: () -> Unit) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier.controllerFocusable(id, RoundedCornerShape(18.dp), onConfirm = onClick),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        ) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(glyph, fontSize = 20.sp, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(10.dp))
+                Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        HubButton("TH", str("hub.thai"), "hub.thai", Modifier.weight(1f)) { com.armsx2.assist.ThaiPatches.showList.value = true }
+        HubButton("文", str("hub.ai"), "hub.ai", Modifier.weight(1f)) { NebulaHubState.translator.value = true }
+        HubButton("🔎", com.armsx2.ui.home.OnlineCoverSearch.autoProgress.value ?: str("hub.covers"), "hub.covers", Modifier.weight(1f)) {
+            if (OnlineCoverSearch.autoProgress.value == null) OnlineCoverSearch.requestAuto.value = true
         }
     }
 }
