@@ -12,24 +12,26 @@ object ThaiPatches {
     /** The library menu's list is open. */
     val showList = androidx.compose.runtime.mutableStateOf(false)
 
-    data class Entry(val title: String, val team: String, val version: String, val match: List<String>)
+    data class Entry(val title: String, val team: String, val version: String, val match: List<String>, val serial: String = "") {
+        val cover: String get() = if (serial.isBlank()) "" else "https://raw.githubusercontent.com/xlenore/ps2-covers/main/covers/default/$serial.jpg"
+    }
 
     private val bundled = listOf(
-        Entry("God of War", "แมแปว", "USA", listOf("god of war")),
-        Entry("God of War II", "แมแปว", "USA", listOf("god of war ii", "god of war 2")),
-        Entry("Resident Evil 4", "แมแปว", "USA", listOf("resident evil 4", "biohazard 4")),
-        Entry("Onimusha: Warlords", "แมแปว", "USA", listOf("onimusha warlords", "onimusha 1")),
-        Entry("Tenchu: Wrath of Heaven", "แมแปว", "", listOf("tenchu wrath of heaven", "tenchu san")),
-        Entry("Captain Tsubasa", "ตลับเกมภาษาไทย", "", listOf("captain tsubasa")),
-        Entry("Dragon Quest Characters: Torneko no Daibouken 3", "ตลับเกมภาษาไทย", "Japan", listOf("torneko")),
-        Entry("Front Mission 5: Scars of the War", "ตลับเกมภาษาไทย", "Japan", listOf("front mission 5")),
-        Entry("Harvest Moon: A Wonderful Life Special Edition", "ตลับเกมภาษาไทย", "", listOf("harvest moon a wonderful life", "bokujou monogatari oh wonderful life")),
-        Entry("Mana Khemia: Alchemists of Al-Revis", "ตลับเกมภาษาไทย", "", listOf("mana khemia")),
-        Entry("Shadow Hearts: Covenant", "ตลับเกมภาษาไทย", "", listOf("shadow hearts covenant", "shadow hearts ii")),
-        Entry("Tales of the Abyss", "ตลับเกมภาษาไทย", "", listOf("tales of the abyss")),
-        Entry("Wild Arms: The Vth Vanguard", "ตลับเกมภาษาไทย", "", listOf("wild arms the vth vanguard", "wild arms 5", "wild arms the 5th vanguard")),
-        Entry("Dragon Quest V: Hand of the Heavenly Bride", "Monster แปล", "Japan", listOf("dragon quest v", "dragon quest 5")),
-        Entry("Dokapon DX: Wataru Sekai wa Oni Darake", "Memory Card TH", "Japan", listOf("dokapon dx")),
+        Entry("God of War", "แมแปว", "USA", listOf("god of war"), "SCUS-97399"),
+        Entry("God of War II", "แมแปว", "USA", listOf("god of war ii", "god of war 2"), "SCUS-97481"),
+        Entry("Resident Evil 4", "แมแปว", "USA", listOf("resident evil 4", "biohazard 4"), "SLUS-21134"),
+        Entry("Onimusha: Warlords", "แมแปว", "USA", listOf("onimusha warlords", "onimusha 1"), "SLUS-20018"),
+        Entry("Tenchu: Wrath of Heaven", "แมแปว", "", listOf("tenchu wrath of heaven", "tenchu san"), "SLUS-20397"),
+        Entry("Captain Tsubasa", "ตลับเกมภาษาไทย", "", listOf("captain tsubasa"), "SLPS-25691"),
+        Entry("Dragon Quest Characters: Torneko no Daibouken 3", "ตลับเกมภาษาไทย", "Japan", listOf("torneko"), "SLPM-62199"),
+        Entry("Front Mission 5: Scars of the War", "ตลับเกมภาษาไทย", "Japan", listOf("front mission 5"), "SLPM-66205"),
+        Entry("Harvest Moon: A Wonderful Life Special Edition", "ตลับเกมภาษาไทย", "", listOf("harvest moon a wonderful life", "bokujou monogatari oh wonderful life"), "SLUS-21171"),
+        Entry("Mana Khemia: Alchemists of Al-Revis", "ตลับเกมภาษาไทย", "", listOf("mana khemia"), "SLUS-21735"),
+        Entry("Shadow Hearts: Covenant", "ตลับเกมภาษาไทย", "", listOf("shadow hearts covenant", "shadow hearts ii"), "SLUS-21041"),
+        Entry("Tales of the Abyss", "ตลับเกมภาษาไทย", "", listOf("tales of the abyss"), "SLUS-21386"),
+        Entry("Wild Arms: The Vth Vanguard", "ตลับเกมภาษาไทย", "", listOf("wild arms the vth vanguard", "wild arms 5", "wild arms the 5th vanguard"), "SLUS-21615"),
+        Entry("Dragon Quest V: Hand of the Heavenly Bride", "Monster แปล", "Japan", listOf("dragon quest v", "dragon quest 5"), "SLPM-65555"),
+        Entry("Dokapon DX: Wataru Sekai wa Oni Darake", "Memory Card TH", "Japan", listOf("dokapon dx"), "SLPM-65615"),
     )
 
     /** The list in use: the online copy once fetched (or its saved copy), else the bundled one. */
@@ -45,7 +47,7 @@ object ThaiPatches {
         return List(a.length()) { i ->
             val o = a.getJSONObject(i)
             val m = o.getJSONArray("match")
-            Entry(o.getString("title"), o.optString("team"), o.optString("version"), List(m.length()) { m.getString(it) })
+            Entry(o.getString("title"), o.optString("team"), o.optString("version"), List(m.length()) { m.getString(it) }, o.optString("serial"))
         }.filter { it.title.isNotBlank() && it.match.isNotEmpty() }
     }
 

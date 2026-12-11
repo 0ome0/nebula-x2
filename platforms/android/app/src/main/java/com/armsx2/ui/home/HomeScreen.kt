@@ -2873,6 +2873,17 @@ private fun ThaiPatchList(library: List<GameInfo>, onDismiss: () -> Unit) {
                 Text(str("thaiPatch.note"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 com.armsx2.assist.ThaiPatches.all.forEach { e ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        AsyncImage(
+                            model = e.cover.ifBlank { null },
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .width(58.dp)
+                                .aspectRatio(0.72f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                        )
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(e.title, style = MaterialTheme.typography.titleSmall)
                             Text(
