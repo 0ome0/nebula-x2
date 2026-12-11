@@ -69,8 +69,8 @@ import java.net.URL
  * it is compared directly against the nightly-YYYYMMDD tag — no epoch arithmetic.
  */
 
-private const val LATEST_URL = "https://api.github.com/repos/ARMSX2/ARMSX2/releases/latest"
-private const val RELEASES_URL = "https://api.github.com/repos/ARMSX2/ARMSX2/releases?per_page=20"
+private const val LATEST_URL = "https://nebula-x2.devdee-code.workers.dev/api/latest"
+private const val RELEASES_URL = "https://nebula-x2.devdee-code.workers.dev/api/releases"
 
 /** True for a nightly package: it always follows the nightly channel, toggle or not. */
 private val IS_NIGHTLY: Boolean = BuildConfig.CHANNEL == "nightly"
@@ -123,10 +123,10 @@ fun UpdaterEntry() {
                     com.armsx2.ui.ps2.Ps2Node.Action("update.check", checkTitle, sub = status) { runCheck() },
                     com.armsx2.ui.ps2.Ps2Node.Setting(
                         "update.checkOnLaunch", onLaunchTitle,
-                        com.armsx2.ui.ps2.Ps2Editor.Toggle({ MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", false) }) {
+                        com.armsx2.ui.ps2.Ps2Editor.Toggle({ MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", true) }) {
                             MainActivityRuntime.prefs.edit().putBoolean("update.checkOnLaunch", it).apply()
                         },
-                        { if (MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", false)) on else off },
+                        { if (MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", true)) on else off },
                         description = onLaunchDesc,
                     ),
                 )
@@ -189,7 +189,7 @@ fun UpdaterEntry() {
 
             // Opt-in: silently check GitHub for a newer release on every app launch (default off).
             var checkOnLaunch by remember {
-                mutableStateOf(MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", false))
+                mutableStateOf(MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", true))
             }
             SettingSwitchRow(
                 title = str("update.checkOnLaunch"),
@@ -258,7 +258,7 @@ fun AutoUpdateGate() {
     val downloadFailedPrefix = str("update.downloadFailed")
 
     LaunchedEffect(Unit) {
-        if (MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", false)) {
+        if (MainActivityRuntime.prefs.getBoolean("update.checkOnLaunch", true)) {
             val result = checkForUpdate(checkFailedPrefix)
             if (result is UpdateState.Available) state = result  // stay silent on up-to-date / errors
         }

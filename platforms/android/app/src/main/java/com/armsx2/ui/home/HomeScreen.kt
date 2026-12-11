@@ -646,6 +646,12 @@ fun HomeScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             libraryToolbar(false)
                             NebulaHub()
+                            Text(
+                                "Nebula X2 v${com.armsx2.BuildConfig.VERSION_NAME}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                modifier = Modifier.align(Alignment.End),
+                            )
                         }
                     }
                 }

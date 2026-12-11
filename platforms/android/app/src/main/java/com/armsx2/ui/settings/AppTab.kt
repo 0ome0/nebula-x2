@@ -1544,6 +1544,12 @@ object UiMode {
 @Composable
 private fun UiModeSwitch() {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(
+            "Nebula X2 v${com.armsx2.BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.secondary,
+        )
+        Spacer(Modifier.height(6.dp))
         Text(str("uimode.title"), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1570,6 +1576,7 @@ private fun UiModeSwitch() {
 /** The essentials: AI translation (with the model download in plain sight), rewind, ISO to CHD. */
 @Composable
 private fun SimpleAppTab() {
+    if (com.armsx2.BuildConfig.IN_APP_UPDATER) com.armsx2.update.UpdaterEntry()
     Text(str("hub.ai.title"), style = MaterialTheme.typography.titleMedium)
     TranslatorBody()
     val ctx = LocalContext.current
