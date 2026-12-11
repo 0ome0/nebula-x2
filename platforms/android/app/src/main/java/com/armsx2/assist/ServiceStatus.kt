@@ -11,26 +11,32 @@ import com.armsx2.runtime.MainActivityRuntime
  * never reached the file plays normally.
  */
 object ServiceStatus {
-    private const val URL = "https://raw.githubusercontent.com/0ome0/nebula-x2-data/main/status.json"
+    // The GitHub API serves the file fresh; raw.githubusercontent.com keeps a copy for 5 minutes,
+    // which held a switched-back-on app closed after the owner had already reopened it.
+    private const val URL = "https://api.github.com/repos/0ome0/nebula-x2-data/contents/status.json"
+    private const val FALLBACK_URL = "https://raw.githubusercontent.com/0ome0/nebula-x2-data/main/status.json"
     private const val PREF_OFF = "svc.off"
     private const val PREF_MSG = "svc.msg"
 
     fun refresh(context: Context) {
         kotlin.concurrent.thread(isDaemon = true, name = "svc-status") {
-            runCatching {
-                val c = java.net.URL(URL).openConnection() as java.net.HttpURLConnection
+            for (u in listOf(URL, FALLBACK_URL)) if (runCatching {
+                val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                c.setRequestProperty("Accept", "application/vnd.github.raw+json")
+                c.setRequestProperty("User-Agent", "NebulaX2")
                 c.connectTimeout = 8_000
                 c.readTimeout = 8_000
                 c.useCaches = false
                 val text = try {
                     if (c.responseCode == 200) c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } else null
                 } finally { c.disconnect() }
-                val o = org.json.JSONObject(text ?: return@runCatching)
+                val o = org.json.JSONObject(text ?: return@runCatching false)
                 MainActivityRuntime.prefs.edit()
                     .putBoolean(PREF_OFF, !o.optBoolean("enabled", true))
                     .putString(PREF_MSG, o.optString("message"))
                     .apply()
-            }
+                true
+            }.getOrDefault(false)) break
         }
     }
 
@@ -42,6 +48,8 @@ object ServiceStatus {
     /** For the launch path: true (and a notice) when games must not start. */
     fun blockLaunch(): Boolean {
         if (!blocked()) return false
+        // Ask again now, so a switch turned back on lets the next tap through.
+        MainActivityRuntime.instance?.let { refresh(it.applicationContext) }
         MainActivityRuntime.instance?.let { a ->
             a.runOnUiThread {
                 android.app.AlertDialog.Builder(a)

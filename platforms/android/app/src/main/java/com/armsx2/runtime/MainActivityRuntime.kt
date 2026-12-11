@@ -6500,6 +6500,8 @@ open class MainActivityRuntime : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Nebula X2: re-read the service switch whenever the app comes back, not only on a cold start.
+        com.armsx2.assist.ServiceStatus.refresh(applicationContext)
         // A game that is running is in view again: its crash marker says foreground (BugReport).
         runCatching { com.armsx2.bugreport.BugReport.onActivityStarted() }
         runCatching { NativeApp.setAppBackgrounded(false) }
