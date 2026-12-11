@@ -1,4 +1,10 @@
 {
+ "qr.scan": "สแกน QR",
+ "qr.prompt": "หันกล้องไปที่ QR code บนอีกเครื่อง",
+ "qr.scanHint": "หรือให้เพื่อนสแกน QR นี้ในหน้า Remote play",
+ "qr.lanHint": "ให้เพื่อนสแกน QR นี้ในหน้าตั้งค่าเครือข่าย จะกรอกให้ครบเอง",
+ "qr.lanScan": "สแกน QR ของเครื่องโฮสต์",
+ "qr.bad": "QR นี้ไม่ใช่รหัสเชิญ LAN ของ Nebula X2",
  "showcase.play": "เล่น",
  "showcase.more": "ตัวเลือก",
  "translate.auto": "แปลอัตโนมัติ",

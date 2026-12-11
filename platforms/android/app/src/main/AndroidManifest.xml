@@ -7,6 +7,8 @@
     <uses-permission android:name="archos.permission.FULLSCREEN.FULL" />
     <!-- Cover artwork can be loaded from the configured remote artwork source. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Problem reports: the consent screen says when the connection is metered before a large
          upload. A normal permission; nothing is asked of the user. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -291,6 +293,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/ps2_files" />
         </provider>
+            <!-- Nebula X2: the QR scanner follows the tablet's orientation. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            tools:replace="screenOrientation" />
     </application>
 
 

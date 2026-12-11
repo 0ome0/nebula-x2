@@ -464,6 +464,9 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.documentfile)
     implementation(libs.coil.compose)
+    // Nebula X2: QR codes for LAN / Remote play invites (no Google Play services).
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    implementation("com.google.zxing:core:3.5.3")
     implementation(libs.coil.gif) // animated GIF / WebP / APNG (library background)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

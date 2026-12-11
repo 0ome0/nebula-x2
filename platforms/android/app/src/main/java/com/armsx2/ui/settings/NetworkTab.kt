@@ -192,7 +192,28 @@ fun NetworkTab(state: MutableState<Settings>) {
                     value = localAddresses.joinToString(", ").ifEmpty { str("network.localLink.noAddress") },
                     description = str("network.localLink.hostAddress.desc"),
                 )
+                // Nebula X2: the friend scans this instead of typing address, port and room code.
+                localAddresses.firstOrNull()?.let { addr ->
+                    if (s.network.localLinkRoomCode.length in 4..12) Column(Modifier.padding(vertical = 8.dp)) {
+                        com.armsx2.ui.common.QrImage(com.armsx2.ui.common.QrCodes.lan(addr, s.network.localLinkPort, s.network.localLinkRoomCode))
+                        HelpText(str("qr.lanHint"))
+                    }
+                }
             } else {
+                var qrBad by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                val scan = com.armsx2.ui.common.rememberQrScanner { text ->
+                    val lan = com.armsx2.ui.common.QrCodes.parseLan(text)
+                    qrBad = lan == null
+                    if (lan != null) apply(s.copy(network = s.network.copy(
+                        localLinkAddress = lan.address, localLinkPort = lan.port, localLinkRoomCode = lan.room,
+                    )))
+                }
+                androidx.compose.material3.Button(
+                    onClick = scan,
+                    modifier = Modifier.fillMaxWidth().controllerFocusable("network.localLink.scan", onConfirm = scan),
+                ) { Text("📷 " + str("qr.lanScan")) }
+                if (qrBad) HelpText(str("qr.bad"))
+                SettingsDivider()
                 LocalLinkRow(
                     controllerId = "network.localLink.address",
                     label = str("network.localLink.address"),

@@ -197,6 +197,15 @@ fun RemotePlayScreen(onBack: () -> Unit) {
                                 onClick = paste,
                                 modifier = Modifier.controllerFocusable("remoteplay.join.paste", onConfirm = paste),
                             ) { Text(str("remoteplay.code.paste")) }
+                            val scan = com.armsx2.ui.common.rememberQrScanner {
+                                invite = com.armsx2.ui.common.QrCodes.remotePlayCode(it)
+                                inviteError = false
+                                joinInvite()
+                            }
+                            OutlinedButton(
+                                onClick = scan,
+                                modifier = Modifier.controllerFocusable("remoteplay.join.scan", onConfirm = scan),
+                            ) { Text("📷 " + str("qr.scan")) }
                             Button(
                                 onClick = joinInvite,
                                 enabled = invite.isNotBlank(),
@@ -515,6 +524,8 @@ private fun LobbyInvitePanel(code: String, cancel: () -> Unit) {
         fontWeight = FontWeight.Bold,
         letterSpacing = 2.sp,
     )
+    com.armsx2.ui.common.QrImage(com.armsx2.ui.common.QrCodes.remotePlay(code))
+    Text(str("qr.scanHint"), style = MaterialTheme.typography.bodySmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
             onClick = share,
