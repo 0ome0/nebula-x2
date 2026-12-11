@@ -1,5 +1,9 @@
 package com.armsx2.ui.home
 
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.shadow
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.layout.heightIn
@@ -395,7 +399,7 @@ fun HomeScreen(
                     (maxWidth.value / ((if (compact) 112f else 160f) * coverScale)).toInt().coerceAtLeast(1)
                 LibraryLayout.Shelf ->
                     (maxWidth.value / (((if (compact) 84f else 100f) * coverScale) + 20f)).toInt().coerceIn(3, 8)
-                LibraryLayout.List -> 1
+                LibraryLayout.List, LibraryLayout.Showcase -> 1
             }
             LaunchedEffect(estimatedColumns) { HomeInputController.setColumnCount(estimatedColumns) }
 
@@ -444,6 +448,8 @@ fun HomeScreen(
                 // has actually navigated — otherwise a cold open snaps the grid to the
                 // initially-selected cover and hides the toolbar/search/recents header.
                 if (!HomeInputController.userNavigated) return@LaunchedEffect
+                // The Showcase scrolls its own row; the page itself stays put.
+                if (state.layout == LibraryLayout.Showcase) return@LaunchedEffect
                 val sel = state.selectedIndex
                 if (sel < 0 || state.visibleGames.isEmpty()) return@LaunchedEffect
                 val leading = 1 + // toolbar
@@ -543,6 +549,7 @@ fun HomeScreen(
                                 LibraryLayout.Grid -> "☷"
                                 LibraryLayout.List -> "▦"
                                 LibraryLayout.Shelf -> "▤"
+                                LibraryLayout.Showcase -> "◫"
                             },
                             str("games.toolbar.rows"),
                             viewModel::toggleLayout,
@@ -850,7 +857,7 @@ fun HomeScreen(
                 //
                 // Hidden while SEARCHING, exactly like Recently Played above — a search should
                 // show matches, not matches re-sorted into shelves.
-                if (state.layout != LibraryLayout.List && state.query.isBlank() && state.initialized) {
+                if (state.layout != LibraryLayout.List && state.layout != LibraryLayout.Showcase && state.query.isBlank() && state.initialized) {
                     val categoryNames = com.armsx2.GameCategories.names()
                     categoryNames.forEach { categoryName ->
                         val members = com.armsx2.GameCategories.members(categoryName)
@@ -949,6 +956,17 @@ fun HomeScreen(
                             else -> EmptyLibraryReason.NoGames
                         }
                         emptyLibrary(reason)
+                    }
+                } else if (state.layout == LibraryLayout.Showcase) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "showcase") {
+                        NebulaShowcase(
+                            games = state.visibleGames,
+                            // Touch picks a cover too here (the hero shows it), not only the pad.
+                            selected = state.selectedIndex.coerceIn(0, (state.visibleGames.size - 1).coerceAtLeast(0)),
+                            onSelect = { viewModel.setSelection(it) },
+                            onLaunch = { viewModel.launch(it) },
+                            onDetails = { menuGame = it },
+                        )
                     }
                 } else if (state.layout == LibraryLayout.Shelf) {
                     // Fill each plank: chunk by how many covers fit the shelf width.
@@ -2987,3 +3005,167 @@ private fun NebulaHub() {
         }
     }
 }
+
+
+/**
+ * Nebula X2 "Showcase": a console-dashboard library. The selected game's art fills the background,
+ * blurred; its title and a big Play button sit above a row of covers where the chosen one stands
+ * forward. Tap a cover to choose it, tap it again (or Play) to start; long-press for its menu.
+ */
+@Composable
+private fun NebulaShowcase(
+    games: List<GameInfo>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    onLaunch: (GameInfo) -> Unit,
+    onDetails: (GameInfo) -> Unit,
+) {
+    if (games.isEmpty()) return
+    val game = games[selected.coerceIn(0, games.size - 1)]
+    val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(selected) {
+        // Keep the chosen cover near the left third, the way a dashboard scrolls.
+        rowState.animateScrollToItem((selected - 1).coerceAtLeast(0))
+    }
+    val screenH = LocalConfiguration.current.screenHeightDp
+    val height = (screenH * 0.74f).dp.coerceIn(460.dp, 900.dp)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(28.dp)),
+    ) {
+        // Backdrop: the selected cover, blurred and dimmed, crossfading between games.
+        androidx.compose.animation.Crossfade(targetState = game, animationSpec = androidx.compose.animation.core.tween(450), label = "showcase-bg") { g ->
+            GameCover(
+                g,
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = 0.55f; scaleX = 1.25f; scaleY = 1.25f }
+                    .blur(42.dp),
+                cornerRadius = 0.dp,
+                contentScale = ContentScale.Crop,
+                placeholderText = false,
+            )
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to androidx.compose.ui.graphics.Color(0x330A0820),
+                    0.55f to androidx.compose.ui.graphics.Color(0x990A0820),
+                    1f to androidx.compose.ui.graphics.Color(0xF00A0820),
+                ),
+            ),
+        )
+        Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 24.dp)) {
+            // Hero: big cover + title and actions.
+            Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.animation.AnimatedContent(
+                    targetState = game,
+                    transitionSpec = {
+                        (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300)) +
+                            androidx.compose.animation.slideInHorizontally { it / 6 }) togetherWith
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
+                    },
+                    label = "showcase-hero",
+                ) { g ->
+                    GameCover(
+                        g,
+                        Modifier
+                            .fillMaxHeight(0.92f)
+                            .aspectRatio(coverAspectRatio())
+                            .shadow(24.dp, RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onLaunch(g) },
+                        cornerRadius = 16.dp,
+                    )
+                }
+                Spacer(Modifier.width(28.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        game.displayTitle(true),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = androidx.compose.ui.graphics.Color.White,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    val sub = listOfNotNull(game.serial?.takeIf { it.isNotBlank() }, game.extension.takeIf { it.isNotBlank() }).joinToString(" · ")
+                    if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f))
+                    if (remember(game.uri, com.armsx2.assist.ThaiPatches.list.value) { com.armsx2.assist.ThaiPatches.find(game) } != null) {
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "TH  " + str("hub.thai"),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f))
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.secondary,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    Spacer(Modifier.height(22.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        val play = { onLaunch(game) }
+                        androidx.compose.material3.Button(
+                            onClick = play,
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 34.dp, vertical = 14.dp),
+                            modifier = Modifier.controllerFocusable("showcase.play", RoundedCornerShape(16.dp), onConfirm = play),
+                        ) { Text("▶  " + str("showcase.play"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                        val more = { onDetails(game) }
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = more,
+                            shape = RoundedCornerShape(16.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                            modifier = Modifier.controllerFocusable("showcase.more", RoundedCornerShape(16.dp), onConfirm = more),
+                        ) { Text("⋯  " + str("showcase.more"), color = androidx.compose.ui.graphics.Color.White) }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "${selected + 1} / ${games.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f),
+                    )
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            // The carousel.
+            androidx.compose.foundation.lazy.LazyRow(
+                state = rowState,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                itemsIndexed(games, key = { _, g -> g.uri.toString() }) { i, g ->
+                    val isSel = i == selected
+                    val scale by androidx.compose.animation.core.animateFloatAsState(
+                        if (isSel) 1.16f else 1f,
+                        androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 380f),
+                        label = "showcase-scale",
+                    )
+                    val alpha by androidx.compose.animation.core.animateFloatAsState(if (isSel) 1f else 0.62f, label = "showcase-alpha")
+                    Box(
+                        Modifier
+                            .width(112.dp)
+                            .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
+                            .then(
+                                if (isSel) Modifier.border(2.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(12.dp))
+                                else Modifier,
+                            )
+                            .clip(RoundedCornerShape(12.dp))
+                            .combinedClickable(
+                                onClick = { if (isSel) onLaunch(g) else onSelect(i) },
+                                onLongClick = { onSelect(i); onDetails(g) },
+                            ),
+                    ) {
+                        GameCover(g, Modifier.fillMaxWidth().aspectRatio(coverAspectRatio()))
+                    }
+                }
+            }
+        }
+    }
+}
+

@@ -335,6 +335,8 @@ private val BASE_EN: Map<String, String> = mapOf(
     "info.customName.placeholder" to "Game name…",
     "info.cover.label" to "Custom cover art",
     "info.setCover" to "Set cover",
+    "showcase.play" to "Play",
+    "showcase.more" to "Options",
     "translate.auto" to "Translate automatically",
     "translate.auto.desc" to "Translates by itself whenever the screen settles on new text, shown as a subtitle at the bottom; the game keeps running. Only still screens that changed are sent, and screens seen before come from memory, to save tokens.",
     "lan.title" to "Games with a LAN mode",

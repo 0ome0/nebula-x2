@@ -15,7 +15,7 @@ import androidx.core.content.edit
 
 enum class HomeSort { Title, RecentlyPlayed, Compatibility }
 
-enum class LibraryLayout { Grid, List, Shelf }
+enum class LibraryLayout { Showcase, Grid, List, Shelf }
 
 data class HomeUiState(
     val allGames: List<GameInfo> = emptyList(),
@@ -50,11 +50,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (!loaded) {
             loaded = true
             val cached = repository.loadCached()
+            // Nebula X2: the console-style Showcase is the default, and everyone gets it once.
+            if (!MainActivityRuntime.prefs.getBoolean("library.layout.showcaseIntro", false)) {
+                MainActivityRuntime.prefs.edit {
+                    putString(LayoutPreference, LibraryLayout.Showcase.name)
+                    putBoolean("library.layout.showcaseIntro", true)
+                }
+            }
             val layout = runCatching {
                 LibraryLayout.valueOf(
-                    MainActivityRuntime.prefs.getString(LayoutPreference, LibraryLayout.Grid.name) ?: LibraryLayout.Grid.name,
+                    MainActivityRuntime.prefs.getString(LayoutPreference, LibraryLayout.Showcase.name) ?: LibraryLayout.Showcase.name,
                 )
-            }.getOrDefault(LibraryLayout.Grid)
+            }.getOrDefault(LibraryLayout.Showcase)
             pendingInitialScan = romDirectories.isNotEmpty() && cached.key != repository.cacheKey(romDirectories)
             state.value = buildState(
                 base = state.value.copy(
