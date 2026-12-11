@@ -25,6 +25,9 @@ import com.armsx2.i18n.I18n
  */
 object QrCodes {
     fun remotePlay(code: String) = "NX2:RP:$code"
+    /** Remote play on the same Wi-Fi: the host's address ("192.168.1.20" or with ":port"). */
+    fun wifi(address: String) = "NX2:RPW:$address"
+    fun parseWifi(text: String): String? = text.trim().takeIf { it.startsWith("NX2:RPW:") }?.removePrefix("NX2:RPW:")
     fun lan(address: String, port: Int, room: String) = "NX2:LAN:$address:$port:$room"
 
     /** The lobby code in a scanned Remote play QR, or the text as it is (a plain code works too). */

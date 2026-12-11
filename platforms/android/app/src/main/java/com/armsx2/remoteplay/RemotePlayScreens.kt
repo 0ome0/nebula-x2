@@ -197,10 +197,8 @@ fun RemotePlayScreen(onBack: () -> Unit) {
                                 onClick = paste,
                                 modifier = Modifier.controllerFocusable("remoteplay.join.paste", onConfirm = paste),
                             ) { Text(str("remoteplay.code.paste")) }
-                            val scan = com.armsx2.ui.common.rememberQrScanner {
-                                invite = com.armsx2.ui.common.QrCodes.remotePlayCode(it)
-                                inviteError = false
-                                joinInvite()
+                            val scan = com.armsx2.ui.common.rememberQrScanner { text ->
+                                localNetwork { PlayTogether.handleScan(context, text) }
                             }
                             OutlinedButton(
                                 onClick = scan,
@@ -458,6 +456,7 @@ fun RemotePlayHostPanel(modifier: Modifier = Modifier) {
                 is RemotePlayHost.Status.Waiting -> {
                     Busy(str("remoteplay.host.waiting"))
                     current.address?.let {
+                        com.armsx2.ui.common.QrImage(com.armsx2.ui.common.QrCodes.wifi(it), size = 170.dp)
                         Text(
                             str("remoteplay.host.address").format(it),
                             style = MaterialTheme.typography.labelSmall,

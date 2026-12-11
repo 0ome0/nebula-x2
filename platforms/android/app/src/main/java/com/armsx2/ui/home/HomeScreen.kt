@@ -1076,6 +1076,7 @@ fun HomeScreen(
 
     onlineCoverGame?.let { g -> OnlineCoverDialog(g) { onlineCoverGame = null } }
     LaunchedEffect(Unit) { com.armsx2.assist.ThaiPatches.refresh(context) }
+    com.armsx2.remoteplay.PlayTogetherSheet()
     if (NebulaHubState.translator.value) {
         com.armsx2.ui.common.PadModal(key = "ai-translator", onDismiss = { NebulaHubState.translator.value = false }) {
             Surface(
@@ -3000,6 +3001,7 @@ private fun NebulaHub() {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         HubButton("TH", str("hub.thai"), "hub.thai", Modifier.weight(1f)) { com.armsx2.assist.ThaiPatches.showList.value = true }
         HubButton("文", str("hub.ai"), "hub.ai", Modifier.weight(1f)) { NebulaHubState.translator.value = true }
+        HubButton("🎮", str("hub.together"), "hub.together", Modifier.weight(1f)) { com.armsx2.remoteplay.PlayTogether.sheet.value = true }
         HubButton("🔎", com.armsx2.ui.home.OnlineCoverSearch.autoProgress.value ?: str("hub.covers"), "hub.covers", Modifier.weight(1f)) {
             if (OnlineCoverSearch.autoProgress.value == null) OnlineCoverSearch.requestAuto.value = true
         }

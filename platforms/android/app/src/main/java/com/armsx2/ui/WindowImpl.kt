@@ -176,6 +176,11 @@ object WindowImpl {
                 }
             }
 
+            // Nebula X2: "Play together" room card (QR) on top of the game.
+            if (MainActivityRuntime.eState.value == EmuState.RUNNING && !overlayVisible.value && !showLibrary.value) {
+                com.armsx2.remoteplay.PlayTogetherHostCard()
+            }
+
             // Nebula X2: auto-translate subtitle. Tap to hide; it also goes when the screen changes.
             com.armsx2.ScreenTranslator.subtitle.value?.let { sub ->
                 if (MainActivityRuntime.eState.value == EmuState.RUNNING && !overlayVisible.value && !showLibrary.value) {
