@@ -49,7 +49,31 @@ fun ChdConvertSection() {
                 }
             }
 
+            // Nebula X2: check a CHD (one copied from another tablet, say) the way the emulator reads it.
+            val checkResult = remember { mutableStateOf<String?>(null) }
+            val pickChd = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                if (uri != null) {
+                    checkResult.value = com.armsx2.i18n.I18n.get("chd.verifying")
+                    kotlin.concurrent.thread(name = "chd-check") {
+                        checkResult.value = runCatching {
+                            context.contentResolver.openFileDescriptor(uri, "r")!!.use { pfd ->
+                                java.io.FileInputStream(pfd.fileDescriptor).channel.use { ch ->
+                                    val r = com.armsx2.chd.ChdCheck.full(ch)
+                                    val verdict = if (r == com.armsx2.chd.ChdCheck.Result.Ok) com.armsx2.i18n.I18n.get("chd.check.ok")
+                                        else com.armsx2.i18n.I18n.get("chd.check.bad") + " (" + r + ")"
+                                    verdict + "\n" + com.armsx2.i18n.I18n.get("chd.check.id") + " " + com.armsx2.chd.ChdCheck.fingerprint(ch)
+                                }
+                            }
+                        }.getOrElse { "✗ " + (it.message ?: it.javaClass.simpleName) }
+                    }
+                }
+            }
+
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (ChdConverter.state.value != ChdConverter.State.RUNNING) {
+                    AssistChip(onClick = { pickChd.launch(arrayOf("*/*")) }, label = { Text(str("chd.check")) })
+                    checkResult.value?.let { Text(it, color = Color.White) }
+                }
                 val st = ChdConverter.state.value
                 if (st == ChdConverter.State.RUNNING) {
                     Text(str("chd.running"), color = Color.White)

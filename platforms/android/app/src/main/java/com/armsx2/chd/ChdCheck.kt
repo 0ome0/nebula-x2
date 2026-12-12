@@ -66,6 +66,17 @@ object ChdCheck {
         return Result.Ok
     }
 
+    /** A short fingerprint of a file's first and last megabyte and its exact size, to compare a
+     *  copy against its original on another device. */
+    fun fingerprint(ch: FileChannel): String {
+        val size = ch.size()
+        val crc = java.util.zip.CRC32()
+        val n = minOf(size, 1L shl 20).toInt()
+        readAt(ch, 0, n)?.let { crc.update(it) }
+        readAt(ch, size - n, n)?.let { crc.update(it) }
+        return "%08X · %,d bytes".format(crc.value, size)
+    }
+
     /** Every hunk, for CHDs in the form ChdWriter writes. Others get [quick] only. */
     fun full(ch: FileChannel, progress: ((Float) -> Boolean)? = null): Result {
         val q = quick(ch)
