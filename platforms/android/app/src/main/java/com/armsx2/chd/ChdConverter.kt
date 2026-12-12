@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 package com.armsx2.chd
 
+import com.armsx2.i18n.I18n
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -61,6 +62,16 @@ object ChdConverter {
                         }
                     }
                 }
+                // Read the new file back the way the emulator will, before calling it done.
+                message.value = I18n.get("chd.verifying")
+                progress.floatValue = 0f
+                val check = resolver.openFileDescriptor(target, "r")!!.use { pfd ->
+                    java.io.FileInputStream(pfd.fileDescriptor).channel.use { ch ->
+                        ChdCheck.full(ch) { f -> progress.floatValue = f; !cancel }
+                    }
+                }
+                if (cancel) throw InterruptedException("cancelled")
+                if (check != ChdCheck.Result.Ok) error(I18n.get("chd.verifyFailed") + " (" + check + ")")
                 val pct = 100.0 * result.outputBytes / result.inputBytes
                 message.value = "%.0f MB → %.0f MB (%.0f%%)".format(
                     result.inputBytes / 1048576.0, result.outputBytes / 1048576.0, pct,

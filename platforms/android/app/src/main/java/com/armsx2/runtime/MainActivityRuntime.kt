@@ -1251,6 +1251,7 @@ open class MainActivityRuntime : ComponentActivity() {
                 return
             }
             if (com.armsx2.assist.ServiceStatus.blockLaunch()) return
+            if (com.armsx2.chd.ChdLaunchCheck.blocks(uri)) return
             // Remember the game for a post-exit re-launch from the Save Manager (#374).
             if (info != null) contextGame.value = info
             println(
