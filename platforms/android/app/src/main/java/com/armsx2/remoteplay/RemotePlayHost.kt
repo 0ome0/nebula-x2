@@ -205,6 +205,7 @@ object RemotePlayHost {
         openedToAsk = false
         stopWifi()
         _status.value = Status.Off
+        PlayTogether.autoAccept = false
     }
 
     private fun stopWifi() {
@@ -236,6 +237,12 @@ object RemotePlayHost {
     // opened for it (pausing the game) unless it is open already.
     internal fun ask(viewer: String) {
         _status.value = Status.Asking(viewer)
+        // Nebula X2 "Play together": the host put a QR on screen for exactly this, so the friend who
+        // scans it is let in at once. Asking in a menu the host might not find timed the friend out.
+        if (PlayTogether.autoAccept) {
+            accept()
+            return
+        }
         if (!com.armsx2.ui.WindowImpl.overlayVisible.value) {
             com.armsx2.ui.InGameOverlay.open()
             openedToAsk = true

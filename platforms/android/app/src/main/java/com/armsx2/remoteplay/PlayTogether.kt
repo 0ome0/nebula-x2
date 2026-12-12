@@ -53,6 +53,8 @@ object PlayTogether {
     val sheet = mutableStateOf(false)
     /** Open a room as soon as the next game is running. */
     val hostNext = mutableStateOf(false)
+    /** Hosting was started from Play together: the friend who scans the QR is let in without asking. */
+    @Volatile var autoAccept = false
     /** The host card on top of the game, folded away by the player. */
     val cardHidden = mutableStateOf(false)
 
@@ -151,14 +153,19 @@ fun PlayTogetherHostCard() {
     val status by RemotePlayHost.status
     LaunchedEffect(PlayTogether.hostNext.value) {
         if (!PlayTogether.hostNext.value) return@LaunchedEffect
-        // Give the game a moment to be the running game the host streams.
-        kotlinx.coroutines.delay(1500)
+        // Wait until the core reports the game as running (it can take a few seconds after boot):
+        // hosting before that fails with "no game".
+        var tries = 0
+        while (RemotePlayCore.runningGame().isNullOrBlank() && tries++ < 30) kotlinx.coroutines.delay(1000)
+        kotlinx.coroutines.delay(1000)
         PlayTogether.hostNext.value = false
+        PlayTogether.autoAccept = true
         localNetwork { allowed ->
             if (allowed) RemotePlayHost.startWifi(context) else RemotePlayHost.refuseLocalNetwork()
         }
     }
     val s = status
+    LaunchedEffect(s) { if (s is RemotePlayHost.Status.Off) PlayTogether.autoAccept = false }
     // Not on Wi-Fi (no address to show): go online by itself, the player never picks a "mode".
     LaunchedEffect(s) {
         if (s is RemotePlayHost.Status.Waiting && s.address == null) RemotePlayHost.createInvite(context)
