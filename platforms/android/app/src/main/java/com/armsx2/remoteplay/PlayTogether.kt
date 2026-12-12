@@ -101,11 +101,13 @@ private fun BigChoice(glyph: String, title: String, body: String, id: String, on
 /** The library's "Play together" sheet. */
 @Composable
 fun PlayTogetherSheet() {
-    if (!PlayTogether.sheet.value) return
+    // The scanner's result comes back after the sheet has closed, so its launcher must outlive the
+    // sheet: registered here, before the early return (inside it, the scan result went nowhere).
     val context = LocalContext.current
-    val close = { PlayTogether.sheet.value = false }
     val localNetwork = rememberLocalNetworkAccess()
     val scan = rememberQrScanner { text -> localNetwork { PlayTogether.handleScan(context, text) } }
+    if (!PlayTogether.sheet.value) return
+    val close = { PlayTogether.sheet.value = false }
     com.armsx2.ui.common.PadModal(key = "play-together", onDismiss = close, initialFocusId = "together.host") {
         Surface(
             modifier = Modifier.widthIn(min = 320.dp, max = 620.dp),
